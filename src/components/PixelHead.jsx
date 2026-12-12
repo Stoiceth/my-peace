@@ -37,12 +37,21 @@ function Face() {
   )
 }
 
-export default function PixelHead({ size = 40, talking = false, className = '' }) {
+export default function PixelHead({
+  size = 40,
+  talking = false,
+  className = '',
+  bare = false,
+}) {
   return (
     <span
       aria-hidden="true"
-      className={`relative inline-flex flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-wine-500/60 via-wine-700/60 to-wine-950/80 ring-1 ring-white/20 ${
-        talking ? 'animate-head-bob' : ''
+      className={`relative inline-flex flex-shrink-0 items-center justify-center ${
+        bare
+          ? ''
+          : `rounded-full bg-gradient-to-br from-wine-500/60 via-wine-700/60 to-wine-950/80 ring-1 ring-white/20 ${
+              talking ? 'animate-head-bob' : ''
+            }`
       } ${className}`}
       style={{ width: size, height: size }}
     >
