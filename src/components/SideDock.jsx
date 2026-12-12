@@ -1,0 +1,142 @@
+import PixelHead from './PixelHead'
+
+function HomeIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M3 8.6L10 3l7 5.6V16a1.4 1.4 0 01-1.4 1.4h-3.2v-4.5H8.6v4.5H4.4A1.4 1.4 0 013 16V8.6z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function GridIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <rect
+        x="2.5"
+        y="3.5"
+        width="15"
+        height="14"
+        rx="2.5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M2.5 7.8h15M6.9 2.2v3M13.1 2.2v3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function NotesIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4.5 2.5h8L16.5 6.5v11H4.5a1.5 1.5 0 01-1.5-1.5v-12a1.5 1.5 0 011.5-1.5z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12.5 2.5v4h4M6.5 10.5h7M6.5 13.5h4.5"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function HeartIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M10 16.6s-6.4-3.9-6.4-8.1a3.7 3.7 0 016.4-2.5 3.7 3.7 0 016.4 2.5c0 4.2-6.4 8.1-6.4 8.1z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function HourglassIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M5 2.5h10M5 17.5h10M5.5 2.5v2.2c0 2 4.5 3.6 4.5 5.3s-4.5 3.3-4.5 5.3v2.2M14.5 2.5v2.2c0 2-4.5 3.6-4.5 5.3s4.5 3.3 4.5 5.3v2.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path d="M7.6 4.6h4.8L10 7.4 7.6 4.6z" fill="currentColor" opacity="0.6" />
+    </svg>
+  )
+}
+
+const NAV = [
+  { id: 'home', label: 'Home', icon: HomeIcon },
+  { id: 'agenda', label: 'Agenda', icon: GridIcon },
+  { id: 'notes', label: 'Notes', icon: NotesIcon },
+  { id: 'motivation', label: 'Motivation', icon: HeartIcon },
+  { id: 'focus', label: 'Focus timer', icon: HourglassIcon },
+]
+
+function DockButton({ label, onClick, active, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      aria-current={active ? 'page' : undefined}
+      className={`flex h-9 w-9 items-center justify-center rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 sm:h-11 sm:w-11 ${
+        active
+          ? 'bg-gradient-to-b from-wine-600 to-wine-800 text-cream-100 shadow-[0_10px_22px_-10px_rgba(58,0,12,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]'
+          : 'text-wine-700 hover:bg-white/60'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+export default function SideDock({ view, onNavigate, onAssistant, assistantOpen }) {
+  return (
+    <nav
+      aria-label="Main navigation"
+      className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2"
+    >
+      <div className="glass flex flex-row items-center gap-0.5 rounded-full p-1.5 sm:gap-1 xl:flex-col">
+        {NAV.map(({ id, label, icon: Icon }) => (
+          <DockButton
+            key={id}
+            label={label}
+            onClick={() => onNavigate(id)}
+            active={view === id}
+          >
+            <Icon />
+          </DockButton>
+        ))}
+        <span
+          aria-hidden="true"
+          className="mx-0.5 h-6 w-px bg-wine-600/15 xl:mx-0 xl:my-0.5 xl:h-px xl:w-6"
+        />
+        <DockButton
+          label="Chat with Stoiz"
+          onClick={onAssistant}
+          active={assistantOpen}
+        >
+          <PixelHead size={24} />
+        </DockButton>
+      </div>
+    </nav>
+  )
+}

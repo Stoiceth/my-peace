@@ -1,0 +1,549 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  isOverdue,
+  parseDateKey,
+  sortTasks,
+  todayStr,
+  useTasks,
+} from './hooks/useTasks'
+import { useNotes } from './hooks/useNotes'
+import { useGallery } from './hooks/useGallery'
+import { useFocusSessions } from './hooks/useFocusSessions'
+import { useQuotes } from './hooks/useQuotes'
+import { useTrash } from './hooks/useTrash'
+import Calendar from './components/Calendar'
+import TaskForm from './components/TaskForm'
+import TaskItem from './components/TaskItem'
+import DayView from './components/DayView'
+import SideDock from './components/SideDock'
+import AiAssistant from './components/AiAssistant'
+import FloatingStoiz from './components/FloatingStoiz'
+import TopBar from './components/TopBar'
+import BootScreen from './components/BootScreen'
+import Hero from './components/Hero'
+import NotesBoard from './components/NotesBoard'
+import Motivation from './components/Motivation'
+import FocusTimer from './components/FocusTimer'
+import KeepPanel from './components/KeepPanel'
+
+const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus']
+
+function viewFromHash() {
+  if (typeof window === 'undefined') return 'home'
+  const hash = window.location.hash.replace('#', '')
+  return VIEWS.includes(hash) ? hash : 'home'
+}
+
+const TABS = [
+  { id: 'all', label: 'All' },
+  { id: 'today', label: 'Today' },
+  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'overdue', label: 'Overdue' },
+  { id: 'done', label: 'Done' },
+]
+
+const PANEL_TITLES = {
+  all: 'All tasks',
+  today: 'Due today',
+  upcoming: 'Upcoming',
+  overdue: 'Overdue',
+  done: 'Completed',
+}
+
+const EMPTY_STATES = {
+  all: 'Nothing here yet. Add your first task above.',
+  today: 'Nothing due today. Enjoy the calm.',
+  upcoming: 'No upcoming tasks scheduled.',
+  overdue: 'No overdue tasks. Nice work.',
+  done: 'No completed tasks yet.',
+}
+
+function formatLongDate(key) {
+  return parseDateKey(key).toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+export default function App() {
+  const {
+    tasks: allTasks,
+    addTask,
+    updateTask,
+    toggleTask,
+    deleteTask,
+    restoreTask,
+    setTaskArchived,
+    clearCompleted,
+  } = useTasks()
+
+  const tasks = useMemo(() => allTasks.filter((t) => !t.archived), [allTasks])
+  const archivedTasks = useMemo(
+    () => allTasks.filter((t) => t.archived),
+    [allTasks]
+  )
+
+  const now = new Date()
+  const [view, setView] = useState(viewFromHash)
+  const [year, setYear] = useState(now.getFullYear())
+  const [month, setMonth] = useState(now.getMonth())
+  const [selectedDate, setSelectedDate] = useState(null)
+  const [dayView, setDayView] = useState(null)
+  const [editingId, setEditingId] = useState(null)
+  const [tab, setTab] = useState('all')
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const [queued, setQueued] = useState(null)
+  const [booting, setBooting] = useState(true)
+  const [keepOpen, setKeepOpen] = useState(false)
+
+  const {
+    notes: allNotes,
+    addNote,
+    updateNote,
+    deleteNote,
+    togglePin,
+    setNoteArchived,
+    restoreNote,
+  } = useNotes()
+  const notes = useMemo(() => allNotes.filter((n) => !n.archived), [allNotes])
+  const archivedNotes = useMemo(
+    () => allNotes.filter((n) => n.archived),
+    [allNotes]
+  )
+  const { images, addImage, updateCaption, deleteImage, error: galleryError } =
+    useGallery()
+  const { sessions, addSession } = useFocusSessions()
+  const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
+  const trash = useTrash()
+
+  useEffect(() => {
+    function onHashChange() {
+      setView(viewFromHash())
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  function navigate(next) {
+    setView(next)
+    if (typeof window !== 'undefined') {
+      window.location.hash = next === 'home' ? '' : next
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  const today = todayStr()
+
+  const counts = useMemo(
+    () => ({
+      all: tasks.length,
+      today: tasks.filter((t) => !t.completed && t.dueDate === today).length,
+      upcoming: tasks.filter(
+        (t) => !t.completed && t.dueDate && t.dueDate > today
+      ).length,
+      overdue: tasks.filter(isOverdue).length,
+      done: tasks.filter((t) => t.completed).length,
+    }),
+    [tasks, today]
+  )
+
+  const visibleTasks = useMemo(() => {
+    const sorted = [...tasks].sort(sortTasks)
+    if (selectedDate) return sorted.filter((t) => t.dueDate === selectedDate)
+
+    switch (tab) {
+      case 'today':
+        return sorted.filter((t) => !t.completed && t.dueDate === today)
+      case 'upcoming':
+        return sorted.filter(
+          (t) => !t.completed && t.dueDate && t.dueDate > today
+        )
+      case 'overdue':
+        return sorted.filter(isOverdue)
+      case 'done':
+        return sorted.filter((t) => t.completed)
+      default:
+        return sorted
+    }
+  }, [tasks, selectedDate, tab, today])
+
+  const editingTask = tasks.find((t) => t.id === editingId) ?? null
+
+  function selectDate(key) {
+    const date = parseDateKey(key)
+    setYear(date.getFullYear())
+    setMonth(date.getMonth())
+    setSelectedDate(key)
+    setDayView(key)
+    setEditingId(null)
+    setTab('all')
+  }
+
+  function startNewTask() {
+    navigate('agenda')
+    setDayView(null)
+    setEditingId(null)
+    setSelectedDate(null)
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        document.querySelector('input[aria-label="Task title"]')?.focus()
+      }, 420)
+    }
+  }
+
+  function openAssistantWith(text) {
+    setAssistantOpen(true)
+    if (text) setQueued({ id: Date.now(), text })
+  }
+
+  function changeMonth(offset) {
+    const next = new Date(year, month + offset, 1)
+    setYear(next.getFullYear())
+    setMonth(next.getMonth())
+    setSelectedDate(null)
+    setEditingId(null)
+  }
+
+  function startEditing(task) {
+    setEditingId(task.id)
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  function trashTask(id) {
+    const task = allTasks.find((t) => t.id === id)
+    if (task) trash.sendToTrash('task', task)
+    deleteTask(id)
+  }
+
+  function trashNote(id) {
+    const note = allNotes.find((n) => n.id === id)
+    if (note) trash.sendToTrash('note', note)
+    deleteNote(id)
+  }
+
+  function clearCompletedToTrash() {
+    allTasks
+      .filter((t) => t.completed)
+      .forEach((task) => trash.sendToTrash('task', task))
+    clearCompleted()
+  }
+
+  function restoreFromTrash(entry) {
+    if (entry.kind === 'task') restoreTask(entry.item)
+    else restoreNote(entry.item)
+    trash.removeEntry(entry.id)
+  }
+
+  function trashArchived(kind, item) {
+    trash.sendToTrash(kind, item)
+    if (kind === 'task') deleteTask(item.id)
+    else deleteNote(item.id)
+  }
+
+  return (
+    <div className="relative min-h-screen overflow-x-hidden text-wine-900">
+      {/* Soft colour blooms behind the glass */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute -left-24 -top-24 h-[20rem] w-[20rem] rounded-full bg-[#ad5c72]/35 blur-[100px] sm:-left-40 sm:-top-48 sm:h-[34rem] sm:w-[34rem] sm:bg-[#ad5c72]/30 sm:blur-[120px]" />
+        <div className="absolute -right-20 top-[4%] h-[16rem] w-[16rem] rounded-full bg-cream-300/25 blur-[90px] sm:-right-32 sm:h-[28rem] sm:w-[28rem] sm:bg-cream-300/30 sm:blur-[110px]" />
+        <div className="absolute -bottom-32 left-[10%] h-[22rem] w-[22rem] rounded-full bg-wine-500/40 blur-[110px] sm:-bottom-56 sm:h-[34rem] sm:w-[34rem] sm:bg-wine-500/35 sm:blur-[130px]" />
+        <div className="absolute bottom-[8%] right-[8%] h-[14rem] w-[14rem] rounded-full bg-cream-200/20 blur-[80px] sm:right-[12%] sm:h-[22rem] sm:w-[22rem] sm:blur-[100px]" />
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 pb-24 py-8 sm:py-12 md:pb-12">
+        <TopBar
+          onHome={() => navigate('home')}
+          onKeep={() => setKeepOpen(true)}
+          keepCount={trash.entries.length}
+        />
+
+        <main key={view} className={booting ? 'opacity-0' : 'view-enter'}>
+        {view === 'home' && (
+          <Hero
+            tasks={tasks}
+            notes={notes}
+            images={images}
+            sessions={sessions}
+            quotes={quotes}
+            onNavigate={navigate}
+            onToggle={toggleTask}
+          />
+        )}
+
+        {view === 'agenda' && (
+          <>
+        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
+              Daily edit
+            </p>
+            <h1 className="font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
+              Your day
+            </h1>
+            <p className="mt-3 text-sm text-cream-200/80">
+              {new Date().toLocaleDateString(undefined, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('today')
+                setSelectedDate(null)
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-cream-100/90 px-3.5 py-2 text-xs font-medium text-wine-800 shadow-[0_12px_30px_-16px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md transition-colors hover:bg-cream-50"
+            >
+              <span className="h-2 w-2 rounded-full bg-wine-600 shadow-[0_0_0_3px_rgba(117,22,46,0.12)]" />
+              {counts.today} due today
+            </button>
+            {counts.overdue > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('overdue')
+                  setSelectedDate(null)
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-red-300/60 bg-red-100/70 px-3.5 py-2 text-xs font-semibold text-red-800 backdrop-blur-md transition-colors hover:bg-red-100"
+              >
+                <span className="h-2 w-2 rounded-full bg-red-500" />
+                {counts.overdue} overdue
+              </button>
+            )}
+          </div>
+        </header>
+
+        <TaskForm
+          key={editingId ?? 'new'}
+          onAdd={addTask}
+          initial={editingTask}
+          defaultDueDate={selectedDate}
+          onSave={(data) => {
+            updateTask(editingId, data)
+            setEditingId(null)
+          }}
+          onCancel={() => setEditingId(null)}
+        />
+
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+          <div id="calendar" className="order-2 min-w-0 scroll-mt-4 lg:order-1">
+            <Calendar
+              year={year}
+              month={month}
+              tasks={tasks}
+              selectedDate={selectedDate}
+              onSelect={selectDate}
+              onPrevMonth={() => changeMonth(-1)}
+              onNextMonth={() => changeMonth(1)}
+              onToday={() => selectDate(today)}
+            />
+          </div>
+
+          <section className="glass order-1 rounded-[1.75rem] lg:order-2 lg:sticky lg:top-6">
+            <div className="border-b border-white/50 p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="truncate font-serif text-xl font-semibold leading-tight text-wine-900">
+                    {selectedDate
+                      ? formatLongDate(selectedDate)
+                      : PANEL_TITLES[tab]}
+                  </h2>
+                  <p className="mt-1 text-xs text-wine-700">
+                    {visibleTasks.length} task
+                    {visibleTasks.length === 1 ? '' : 's'}
+                    {selectedDate &&
+                      ` · ${visibleTasks.filter((t) => !t.completed).length} open`}
+                  </p>
+                </div>
+                {selectedDate && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(null)}
+                    className="flex-shrink-0 rounded-full border border-white/70 bg-white/40 px-3 py-1.5 text-xs font-medium text-wine-700 backdrop-blur-md transition-colors hover:bg-white/70"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              {!selectedDate && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {TABS.map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setTab(id)
+                        setEditingId(null)
+                      }}
+                      aria-pressed={tab === id}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
+                        tab === id
+                          ? 'bg-gradient-to-b from-wine-600 to-wine-800 text-cream-100 shadow-[0_8px_18px_-8px_rgba(58,0,12,0.8),inset_0_1px_0_rgba(255,255,255,0.2)]'
+                          : 'border border-white/60 bg-white/30 text-wine-700 hover:bg-white/60'
+                      }`}
+                    >
+                      {label}
+                      {counts[id] > 0 && (
+                        <span
+                          className={`text-[10px] ${
+                            tab === id ? 'text-cream-200/80' : 'text-wine-500/70'
+                          }`}
+                        >
+                          {counts[id]}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <ul className="scroll-wine max-h-[30rem] space-y-2.5 overflow-y-auto p-4">
+              {visibleTasks.map((task) => (
+                <TaskItem
+                  key={task.id}
+                  task={task}
+                  onToggle={toggleTask}
+                  onDelete={trashTask}
+                  onEdit={startEditing}
+                  onArchive={(id) => setTaskArchived(id, true)}
+                />
+              ))}
+
+              {visibleTasks.length === 0 && (
+                <li className="rounded-2xl border border-dashed border-wine-400/30 bg-white/15 px-4 py-12 text-center text-sm text-wine-600 backdrop-blur-sm">
+                  {selectedDate
+                    ? 'No tasks on this day.'
+                    : EMPTY_STATES[tab]}
+                </li>
+              )}
+            </ul>
+
+            {counts.done > 0 && (
+              <div className="flex justify-end border-t border-white/50 px-5 py-3">
+                <button
+                  type="button"
+                  onClick={clearCompletedToTrash}
+                  className="text-xs font-medium text-wine-500 transition-colors hover:text-red-700"
+                >
+                  Clear completed ({counts.done})
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+          </>
+        )}
+
+        {view === 'notes' && (
+          <NotesBoard
+            notes={notes}
+            addNote={addNote}
+            updateNote={updateNote}
+            deleteNote={trashNote}
+            togglePin={togglePin}
+            archiveNote={(id) => setNoteArchived(id, true)}
+            onOrganize={(list) => list.forEach(addTask)}
+            onNavigate={navigate}
+          />
+        )}
+
+        {view === 'motivation' && (
+          <Motivation
+            images={images}
+            addImage={addImage}
+            updateCaption={updateCaption}
+            deleteImage={deleteImage}
+            error={galleryError}
+            quotes={quotes}
+            addQuote={addQuote}
+            removeQuote={removeQuote}
+            resetQuotes={resetQuotes}
+            hiddenCount={hiddenCount}
+          />
+        )}
+
+        {view === 'focus' && (
+          <FocusTimer
+            tasks={tasks}
+            toggleTask={toggleTask}
+            sessions={sessions}
+            addSession={addSession}
+          />
+        )}
+
+        <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-cream-200/50">
+          Made for slow, beautiful days
+        </footer>
+        </main>
+      </div>
+
+      {dayView && (
+        <DayView
+          dateKey={dayView}
+          tasks={tasks}
+          onClose={() => setDayView(null)}
+          onToggle={toggleTask}
+          onDelete={trashTask}
+          onUpdate={updateTask}
+          onAdd={addTask}
+        />
+      )}
+
+      {!dayView && (
+        <SideDock
+          view={view}
+          onNavigate={navigate}
+          onAssistant={() => setAssistantOpen((prev) => !prev)}
+          assistantOpen={assistantOpen}
+        />
+      )}
+
+      {!dayView && !assistantOpen && (
+        <FloatingStoiz onOpen={openAssistantWith} />
+      )}
+
+      <AiAssistant
+        open={assistantOpen}
+        onClose={() => setAssistantOpen(false)}
+        tasks={tasks}
+        addTask={addTask}
+        toggleTask={toggleTask}
+        deleteTask={trashTask}
+        clearCompleted={clearCompletedToTrash}
+        notes={notes}
+        addNote={addNote}
+        queued={queued}
+        onQueuedHandled={() => setQueued(null)}
+      />
+
+      <KeepPanel
+        open={keepOpen}
+        onClose={() => setKeepOpen(false)}
+        trashEntries={trash.entries}
+        onRestoreTrash={restoreFromTrash}
+        onDeleteForever={trash.removeEntry}
+        onEmptyTrash={trash.emptyTrash}
+        archivedTasks={archivedTasks}
+        archivedNotes={archivedNotes}
+        onUnarchiveTask={(id) => setTaskArchived(id, false)}
+        onUnarchiveNote={(id) => setNoteArchived(id, false)}
+        onTrashArchived={trashArchived}
+      />
+
+      {booting && <BootScreen onDone={() => setBooting(false)} />}
+    </div>
+  )
+}
