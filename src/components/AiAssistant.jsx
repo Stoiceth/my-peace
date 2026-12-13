@@ -9,6 +9,7 @@ const QUICK_PROMPTS = [
   'Organize my notes',
   'Summarize my notes',
   'Read my notes',
+  'What do you know about me?',
   'Motivate me',
 ]
 
@@ -18,19 +19,20 @@ function nextId() {
   return `msg-${Date.now()}-${counter}`
 }
 
-function welcome(tasks, today) {
+function welcome(tasks, today, name = '') {
   const open = tasks.filter((task) => !task.completed)
   const due = open.filter((task) => task.dueDate === today).length
   const late = open.filter(isOverdue).length
+  const hello = `Hi${name ? `, ${name}` : ''}, I'm Stoiz`
 
   if (!tasks.length) {
-    return "Hi, I'm Stoiz — your agenda keeper. I can read your notes, organize them, and keep your day in view. What can I do for you?"
+    return `${hello} — your agenda keeper. I can read your notes, organize them, and keep your day in view. What can I do for you?`
   }
 
   const bits = []
   if (due) bits.push(`${due} due today`)
   if (late) bits.push(`${late} overdue`)
-  return `Hi, I'm Stoiz — your agenda keeper. ${
+  return `${hello} — your agenda keeper. ${
     bits.length ? `You have ${bits.join(' and ')}.` : 'Your agenda is clear.'
   } I can also read and organize your notes. Ask me anything.`
 }
@@ -45,13 +47,17 @@ export default function AiAssistant({
   clearCompleted,
   notes = [],
   addNote,
+  updateProfile,
   appContext = {},
   queued,
   onQueuedHandled,
 }) {
   const today = todayStr()
+  const firstName = String(appContext.profile?.name ?? '')
+    .trim()
+    .split(/\s+/)[0] ?? ''
   const [messages, setMessages] = useState(() => [
-    { id: 'welcome', role: 'ai', text: welcome(tasks, today) },
+    { id: 'welcome', role: 'ai', text: welcome(tasks, today, firstName) },
   ])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
@@ -63,10 +69,10 @@ export default function AiAssistant({
     if (!open) return
     setMessages((prev) =>
       prev.length === 1 && prev[0].id === 'welcome'
-        ? [{ id: 'welcome', role: 'ai', text: welcome(tasks, today) }]
+        ? [{ id: 'welcome', role: 'ai', text: welcome(tasks, today, firstName) }]
         : prev
     )
-  }, [open, tasks, today])
+  }, [open, tasks, today, firstName])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -96,6 +102,7 @@ export default function AiAssistant({
     else if (action.type === 'addNote') addNote?.(action.note)
     else if (action.type === 'addTasks')
       action.tasks.forEach((task) => addTask(task))
+    else if (action.type === 'updateProfile') updateProfile?.(action.profile)
   }
 
   function send(raw) {

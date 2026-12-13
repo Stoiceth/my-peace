@@ -84,6 +84,7 @@ export default function Hero({
   images,
   sessions,
   quotes,
+  name = '',
   onNavigate,
   onToggle,
 }) {
@@ -118,6 +119,7 @@ export default function Hero({
       <section className="mb-7">
         <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
           {greetingFor(now.getHours())}
+          {name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ''}
         </p>
         <h1 className="mt-3 max-w-2xl font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-cream-100 sm:text-6xl">
           {TAGLINE.lead}

@@ -11,6 +11,7 @@ import { useGallery } from './hooks/useGallery'
 import { useFocusSessions } from './hooks/useFocusSessions'
 import { useQuotes } from './hooks/useQuotes'
 import { useTrash } from './hooks/useTrash'
+import { useProfile } from './hooks/useProfile'
 import Calendar from './components/Calendar'
 import TaskForm from './components/TaskForm'
 import TaskItem from './components/TaskItem'
@@ -26,9 +27,10 @@ import Motivation from './components/Motivation'
 import FocusTimer from './components/FocusTimer'
 import KeepPanel from './components/KeepPanel'
 import SyncPanel from './components/SyncPanel'
+import Profile from './components/Profile'
 import useCloudSync from './hooks/useCloudSync'
 
-const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus']
+const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus', 'profile']
 
 function viewFromHash() {
   if (typeof window === 'undefined') return 'home'
@@ -136,6 +138,12 @@ export default function App() {
   const { sessions, addSession } = useFocusSessions()
   const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
   const trash = useTrash()
+  const {
+    profile,
+    updateProfile,
+    clearProfile,
+    error: profileError,
+  } = useProfile()
   const sync = useCloudSync()
   const [syncOpen, setSyncOpen] = useState(false)
 
@@ -297,6 +305,7 @@ export default function App() {
             images={images}
             sessions={sessions}
             quotes={quotes}
+            name={profile.name}
             onNavigate={navigate}
             onToggle={toggleTask}
           />
@@ -592,6 +601,15 @@ export default function App() {
           />
         )}
 
+        {view === 'profile' && (
+          <Profile
+            profile={profile}
+            onSave={updateProfile}
+            onClear={clearProfile}
+            error={profileError}
+          />
+        )}
+
         <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-cream-200/50">
           Made for slow, beautiful days
         </footer>
@@ -633,12 +651,14 @@ export default function App() {
         clearCompleted={clearCompletedToTrash}
         notes={notes}
         addNote={addNote}
+        updateProfile={updateProfile}
         appContext={{
           quotes,
           sessions,
           images: images.length,
           trashCount: trash.entries.length,
           archivedCount: archivedTasks.length + archivedNotes.length,
+          profile,
         }}
         queued={queued}
         onQueuedHandled={() => setQueued(null)}

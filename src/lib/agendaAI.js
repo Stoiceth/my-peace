@@ -60,12 +60,22 @@ const TEXT = {
       '• “Organize my notes”\n' +
       '• “Motivate me”\n' +
       '• “Plan my day”',
-    greetingClear: 'Hi. Your agenda is clear. What can I do for you?',
-    greeting: ({ bits }) => `Hi. You have ${bits}. What can I do for you?`,
+    greetingClear: ({ name } = {}) =>
+      `Hi${name ? `, ${name}` : ''}. Your agenda is clear. What can I do for you?`,
+    greeting: ({ bits, name }) =>
+      `Hi${name ? `, ${name}` : ''}. You have ${bits}. What can I do for you?`,
     howAreYou: ({ bits }) =>
       `I'm well — quiet, caffeinated, and keeping watch.${bits ? ` ${bits}` : ''} What's on your mind?`,
     whoAmI:
-      "I'm Stoiz, your agenda keeper. I live inside My Peace, so I can read your tasks, notes, quotes and focus time — and I only use them to help you.",
+      "I'm Stoiz, your agenda keeper. I live inside My Peace, so I can read your tasks, notes, quotes, focus time and your profile — and I only use them to help you.",
+    profileEmpty:
+      "I don't know much about you yet. Open Your profile and tell me your name and a little about you.",
+    profileAbout: ({ name, about }) =>
+      `${name ? `You're ${name}.` : ''}${name && about ? '\n\n' : ''}${
+        about || 'You have not written an about section yet.'
+      }`,
+    myName: ({ name }) => `You're ${name}.`,
+    nameSaved: ({ name }) => `Nice to meet you, ${name}. I'll remember that.`,
     bye: 'Go gently. I will keep the light on here.',
     jokes: [
       'Why did the calendar take a nap? It had too many dates.',
@@ -182,12 +192,22 @@ const TEXT = {
       '• “Ayusin ang mga nota ko”\n' +
       '• “Palakasin ang loob ko”\n' +
       '• “Plano para sa araw ko”',
-    greetingClear: 'Kumusta. Malinis ang agenda mo. Ano ang maitutulong ko?',
-    greeting: ({ bits }) => `Kumusta. May ${bits} ka. Ano ang maitutulong ko?`,
+    greetingClear: ({ name } = {}) =>
+      `Kumusta${name ? `, ${name}` : ''}. Malinis ang agenda mo. Ano ang maitutulong ko?`,
+    greeting: ({ bits, name }) =>
+      `Kumusta${name ? `, ${name}` : ''}. May ${bits} ka. Ano ang maitutulong ko?`,
     howAreYou: ({ bits }) =>
       `Mabuti naman — tahimik at nagbabantay.${bits ? ` ${bits}` : ''} Ano ang nasa isip mo?`,
     whoAmI:
-      'Ako si Stoiz, ang tagapag-alaga ng agenda mo. Nakatira ako sa My Peace, kaya nababasa ko ang mga gawain, nota, quotes at focus time mo — para lang matulungan ka.',
+      'Ako si Stoiz, ang tagapag-alaga ng agenda mo. Nakatira ako sa My Peace, kaya nababasa ko ang mga gawain, nota, quotes, focus time at profile mo — para lang matulungan ka.',
+    profileEmpty:
+      'Wala pa akong masyadong alam tungkol sa iyo. Buksan ang Your profile at sabihin ang pangalan mo at kaunti tungkol sa iyo.',
+    profileAbout: ({ name, about }) =>
+      `${name ? `Ikaw si ${name}.` : ''}${name && about ? '\n\n' : ''}${
+        about || 'Wala ka pang isinulat na about.'
+      }`,
+    myName: ({ name }) => `Ikaw si ${name}.`,
+    nameSaved: ({ name }) => `Kinagagalak kitang makilala, ${name}. Tatandaan ko iyan.`,
     bye: 'Dahan-dahan lang. Nandito lang ako.',
     jokes: [
       'Bakit natulog ang kalendaryo? Sobra ang dates niya.',
@@ -303,12 +323,22 @@ const TEXT = {
       '• “Han-ayon akong mga nota”\n' +
       '• “Dasigi ko”\n' +
       '• “Plano para sa adlaw”',
-    greetingClear: 'Kumusta. Limpyo ang imong agenda. Unsa akong matabang?',
-    greeting: ({ bits }) => `Kumusta. Naa kay ${bits}. Unsa akong matabang?`,
+    greetingClear: ({ name } = {}) =>
+      `Kumusta${name ? `, ${name}` : ''}. Limpyo ang imong agenda. Unsa akong matabang?`,
+    greeting: ({ bits, name }) =>
+      `Kumusta${name ? `, ${name}` : ''}. Naa kay ${bits}. Unsa akong matabang?`,
     howAreYou: ({ bits }) =>
       `Maayo ra — hilom ug nagbantay.${bits ? ` ${bits}` : ''} Unsa ang naa sa imong hunahuna?`,
     whoAmI:
-      'Ako si Stoiz, ang tagapag-alaga sa imong agenda. Naa ko sa My Peace, busa mabasa nako ang imong buluhaton, nota, quotes ug focus time — para lang matabangan ka.',
+      'Ako si Stoiz, ang tagapag-alaga sa imong agenda. Naa ko sa My Peace, busa mabasa nako ang imong buluhaton, nota, quotes, focus time ug profile — para lang matabangan ka.',
+    profileEmpty:
+      'Wala pa koy daghan nahibaw-an bahin nimo. Ablihi ang Your profile ug isulti ang imong ngalan ug gamay bahin nimo.',
+    profileAbout: ({ name, about }) =>
+      `${name ? `Ikaw si ${name}.` : ''}${name && about ? '\n\n' : ''}${
+        about || 'Wala pa kay nasulat nga about.'
+      }`,
+    myName: ({ name }) => `Ikaw si ${name}.`,
+    nameSaved: ({ name }) => `Nalipay ko nga makaila nimo, ${name}. Hinumdoman nako na.`,
     bye: 'Hinay-hinay lang. Ania lang ko.',
     jokes: [
       'Ngano natulog ang kalendaryo? Sobra ka daghan ang dates.',
@@ -656,6 +686,9 @@ export function getAssistantReply(
   const lower = text.toLowerCase()
   const lang = detectLanguage(text)
   const T = TEXT[lang]
+  const profileName = String(context.profile?.name ?? '').trim()
+  const profileAbout = String(context.profile?.about ?? '').trim()
+  const firstName = profileName.split(/\s+/)[0] ?? ''
   const open = tasks.filter((task) => !task.completed)
   const done = tasks.filter((task) => task.completed)
   const dueToday = open.filter((task) => task.dueDate === today)
@@ -923,6 +956,45 @@ export function getAssistantReply(
     return { message: T.whoAmI }
   }
 
+  // The profile: name, about you, and setting a name by chat.
+  if (
+    /\b(what'?s my name|what is my name|do you know my name|ano (ang )?pangalan ko|unsa (ang )?akong ngalan)\b/i.test(
+      lower
+    )
+  ) {
+    return { message: profileName ? T.myName({ name: profileName }) : T.profileEmpty }
+  }
+
+  if (
+    /\b(about me|who am i|my profile|know about me|what do you know|tungkol sa akin|kinsa ko)\b/i.test(
+      lower
+    )
+  ) {
+    if (!profileName && !profileAbout) return { message: T.profileEmpty }
+    const about =
+      profileAbout.length > 1200
+        ? `${profileAbout.slice(0, 1200)}…`
+        : profileAbout
+    return { message: T.profileAbout({ name: profileName, about }) }
+  }
+
+  const nameMatch = text.match(
+    /\b(?:my name is|call me|you can call me|pangalan ko(?: ay)?|akong ngalan(?: kay)?)\s+([\p{L}][\p{L}'.-]*(?:\s+[\p{L}][\p{L}'.-]*){0,2})/iu
+  )
+  if (nameMatch) {
+    const rawName = stripEdges(nameMatch[1]).replace(
+      /\b(and|but|because|who|im|i)\b.*$/i,
+      ''
+    )
+    const newName = capitalize(stripEdges(rawName))
+    if (newName) {
+      return {
+        message: T.nameSaved({ name: newName }),
+        action: { type: 'updateProfile', profile: { name: newName } },
+      }
+    }
+  }
+
   if (/^(bye|goodbye|good night|goodnight|see you|paalam|babay)\b/i.test(lower)) {
     return { message: T.bye }
   }
@@ -1002,7 +1074,9 @@ export function getAssistantReply(
   ) {
     const bits = greetingBits(lang, dueToday.length, overdue.length)
     return {
-      message: bits ? T.greeting({ bits }) : T.greetingClear,
+      message: bits
+        ? T.greeting({ bits, name: firstName })
+        : T.greetingClear({ name: firstName }),
     }
   }
 

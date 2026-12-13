@@ -8,6 +8,7 @@ export const SYNC_KEYS = [
   'agenda-focus',
   'agenda-images',
   'agenda-trash',
+  'agenda-profile',
 ]
 
 export const SYNC_STAMP_KEY = 'agenda-sync-stamp'

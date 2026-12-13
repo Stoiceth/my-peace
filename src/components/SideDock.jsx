@@ -81,12 +81,27 @@ function HourglassIcon() {
   )
 }
 
+function PersonIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="6.5" r="3.2" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M3.8 17.2c.6-3.3 3.1-5.2 6.2-5.2s5.6 1.9 6.2 5.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 const NAV = [
   { id: 'home', label: 'Home', icon: HomeIcon },
   { id: 'agenda', label: 'Agenda', icon: GridIcon },
   { id: 'notes', label: 'Notes', icon: NotesIcon },
   { id: 'motivation', label: 'Motivation', icon: HeartIcon },
   { id: 'focus', label: 'Focus timer', icon: HourglassIcon },
+  { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
 
 function DockButton({ label, onClick, active, children }) {
