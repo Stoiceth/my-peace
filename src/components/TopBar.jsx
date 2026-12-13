@@ -7,6 +7,8 @@ export default function TopBar({
   keepCount = 0,
   stoizHidden = false,
   onToggleStoiz,
+  syncStatus = 'off',
+  onSync,
 }) {
   const [now, setNow] = useState(() => new Date())
 
@@ -45,6 +47,36 @@ export default function TopBar({
             })}
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={onSync}
+          aria-label="Cloud sync"
+          title="Cloud sync"
+          className="relative flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-cream-100 backdrop-blur-md transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-cream-200/60 sm:h-10 sm:w-10"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M4.8 12.5h6.4a2.6 2.6 0 0 0 .3-5.18 3.9 3.9 0 0 0-7.5-1.1A3 3 0 0 0 4.8 12.5Z"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span
+            aria-hidden="true"
+            className={`absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#4b0d1c] ${
+              {
+                off: 'bg-wine-300/40',
+                loading: 'bg-cream-200/60',
+                signedout: 'bg-cream-200/80',
+                syncing: 'animate-pulse bg-amber-300',
+                error: 'bg-red-400',
+                synced: 'bg-emerald-400',
+              }[syncStatus] ?? 'bg-cream-200/70'
+            }`}
+          />
+        </button>
 
         <button
           type="button"

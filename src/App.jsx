@@ -25,6 +25,8 @@ import NotesBoard from './components/NotesBoard'
 import Motivation from './components/Motivation'
 import FocusTimer from './components/FocusTimer'
 import KeepPanel from './components/KeepPanel'
+import SyncPanel from './components/SyncPanel'
+import useCloudSync from './hooks/useCloudSync'
 
 const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus']
 
@@ -133,6 +135,8 @@ export default function App() {
   const { sessions, addSession } = useFocusSessions()
   const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
   const trash = useTrash()
+  const sync = useCloudSync()
+  const [syncOpen, setSyncOpen] = useState(false)
 
   useEffect(() => {
     function onHashChange() {
@@ -280,6 +284,8 @@ export default function App() {
           keepCount={trash.entries.length}
           stoizHidden={stoizHidden}
           onToggleStoiz={toggleStoiz}
+          syncStatus={sync.status}
+          onSync={() => setSyncOpen(true)}
         />
 
         <main key={view} className={booting ? 'opacity-0' : 'view-enter'}>
@@ -560,6 +566,20 @@ export default function App() {
         onUnarchiveTask={(id) => setTaskArchived(id, false)}
         onUnarchiveNote={(id) => setNoteArchived(id, false)}
         onTrashArchived={trashArchived}
+      />
+
+      <SyncPanel
+        open={syncOpen}
+        onClose={() => setSyncOpen(false)}
+        configured={sync.configured}
+        session={sync.session}
+        syncing={sync.syncing}
+        error={sync.error}
+        lastSynced={sync.lastSynced}
+        onSignIn={sync.signIn}
+        onSignUp={sync.signUp}
+        onSignOut={sync.signOut}
+        onSyncNow={sync.syncNow}
       />
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
