@@ -15,6 +15,8 @@ export default function TaskForm({
   const [dueDate, setDueDate] = useState(
     initial?.dueDate ?? defaultDueDate ?? ''
   )
+  const [startTime, setStartTime] = useState(initial?.startTime ?? '')
+  const [endTime, setEndTime] = useState(initial?.endTime ?? '')
   const [priority, setPriority] = useState(initial?.priority ?? 'none')
   const [recurrence, setRecurrence] = useState(initial?.recurrence ?? 'none')
   // Compact by default so the calendar gets the room. Opens when the card is
@@ -41,6 +43,8 @@ export default function TaskForm({
       title: trimmed,
       notes: notes.trim(),
       dueDate: dueDate || null,
+      startTime: startTime || null,
+      endTime: startTime && endTime ? endTime : null,
       priority,
       recurrence,
     }
@@ -54,6 +58,8 @@ export default function TaskForm({
     setTitle('')
     setNotes('')
     setDueDate(defaultDueDate ?? '')
+    setStartTime('')
+    setEndTime('')
     setPriority('none')
     setRecurrence('none')
   }
@@ -138,6 +144,27 @@ export default function TaskForm({
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 className="field font-sans tracking-normal"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
+              Starts
+              <input
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                className="field font-sans tracking-normal"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
+              Ends
+              <input
+                type="time"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                disabled={!startTime}
+                className="field font-sans tracking-normal disabled:opacity-50"
               />
             </label>
 

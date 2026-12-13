@@ -1,4 +1,5 @@
 import { isOverdue, sortTasks } from '../hooks/useTasks'
+import { formatTime } from '../lib/time'
 
 const CHIP_STYLES = {
   high: 'bg-wine-600/15 text-wine-800',
@@ -78,6 +79,11 @@ export default function DayCell({ cell, tasks, isToday, isSelected, onSelect }) 
             title={task.notes ? `${task.title} — ${task.notes}` : task.title}
             className={`hidden truncate rounded px-1 py-px text-[9px] font-medium leading-tight md:block lg:px-1.5 lg:py-0.5 lg:text-[10px] xl:text-[11px] ${chipClass(task)}`}
           >
+            {task.startTime && (
+              <span className="mr-1 font-semibold tabular-nums opacity-70">
+                {formatTime(task.startTime)}
+              </span>
+            )}
             {task.title}
           </span>
         ))}

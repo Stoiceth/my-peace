@@ -1,4 +1,5 @@
 import { isOverdue, parseDateKey, todayStr, toDateKey } from '../hooks/useTasks'
+import { formatTimeRange } from '../lib/time'
 
 const PRIORITY_STYLES = {
   high: 'bg-wine-100/70 text-wine-800 border-wine-300/60',
@@ -86,6 +87,20 @@ export default function TaskItem({ task, onToggle, onDelete, onEdit, onArchive }
         )}
 
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+          {task.startTime && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-wine-300/40 bg-wine-50/70 px-1.5 py-0.5 font-medium tabular-nums text-wine-800">
+              <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M6 3v3.5L8.5 8M6 11A5 5 0 106 1a5 5 0 000 10z"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              {formatTimeRange(task.startTime, task.endTime)}
+            </span>
+          )}
+
           {task.dueDate && (
             <span
               className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-medium ${

@@ -39,6 +39,88 @@ export function addDays(key, days) {
   return toDateKey(date)
 }
 
+function meridiemMinutes(hour, minute, meridiem) {
+  let hours = Number(hour)
+  const minutes = minute ? Number(minute) : 0
+  if (meridiem) {
+    const pm = /^p/i.test(meridiem)
+    if (hours === 12) hours = pm ? 12 : 0
+    else if (pm) hours += 12
+  }
+  if (hours > 23 || minutes > 59) return null
+  return hours * 60 + minutes
+}
+
+function asTime(total) {
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(
+    total % 60
+  ).padStart(2, '0')}`
+}
+
+// Reads "8am", "8:30 pm", "at 14:00", "8am - 9:30am" or "from 2 to 3pm".
+// Returns 24h "HH:mm" strings plus the text left over. A bare number without
+// am/pm, minutes or a range is ignored so titles like "buy 2 milk" stay intact.
+export function parseTime(input) {
+  let rest = input
+
+  const range = rest.match(
+    /\b(?:at|from|between|by|@)?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?\s*(?:-|–|to|until|till|hanggang)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)\b/i
+  )
+  if (range) {
+    const [, h1, m1, mer1, h2, m2, mer2] = range
+    if (h1 && h2 && (mer1 || mer2)) {
+      const start = meridiemMinutes(h1, m1, mer1 || mer2)
+      let end = meridiemMinutes(h2, m2, mer2 || mer1)
+      if (start !== null && end !== null) {
+        if (!mer2 && end <= start) end += 12 * 60
+        return {
+          start: asTime(start),
+          end: asTime(end),
+          rest: rest.replace(range[0], ' '),
+        }
+      }
+    }
+  }
+
+  const word = rest.match(/\b(?:at\s+)?(noon|midnight)\b/i)
+  if (word) {
+    return {
+      start: word[1].toLowerCase() === 'noon' ? '12:00' : '00:00',
+      end: null,
+      rest: rest.replace(word[0], ' '),
+    }
+  }
+
+  const single = rest.match(
+    /\b(?:at|from|by|@)?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)\b/i
+  )
+  if (single) {
+    const start = meridiemMinutes(single[1], single[2], single[3])
+    if (start !== null) {
+      return {
+        start: asTime(start),
+        end: null,
+        rest: rest.replace(single[0], ' '),
+      }
+    }
+  }
+
+  const clock = rest.match(/\b(?:at|from|by|@)\s*(\d{1,2}):(\d{2})\b/i)
+  if (clock) {
+    const start = meridiemMinutes(clock[1], clock[2], null)
+    if (start !== null) {
+      return {
+        start: asTime(start),
+        end: null,
+        rest: rest.replace(clock[0], ' '),
+      }
+    }
+  }
+
+  return { start: null, end: null, rest }
+}
+
+
 // Reads "tomorrow", "next week", "Dec 15", "friday", "2026-12-20" and the
 // Tagalog/Bisaya equivalents. Returns the date it found plus the text left over.
 export function parseWhen(input, today) {

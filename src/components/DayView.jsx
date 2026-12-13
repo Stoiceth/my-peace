@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { parseDateKey, sortTasks } from '../hooks/useTasks'
+import { formatHour, formatTimeRange, minutesToTime, timeToMinutes } from '../lib/time'
 import TaskForm from './TaskForm'
 import TaskItem from './TaskItem'
 
@@ -48,6 +49,19 @@ export default function DayView({
     .sort(sortTasks)
   const openCount = dayTasks.filter((task) => !task.completed).length
   const editingTask = dayTasks.find((task) => task.id === editingId) ?? null
+  const timedTasks = dayTasks.filter(
+    (task) => !task.completed && timeToMinutes(task.startTime) !== null
+  )
+  const earliest = timedTasks.length
+    ? Math.min(...timedTasks.map((task) => timeToMinutes(task.startTime)))
+    : null
+  const latest = timedTasks.length
+    ? Math.max(
+        ...timedTasks.map(
+          (task) => timeToMinutes(task.endTime) ?? timeToMinutes(task.startTime)
+        )
+      )
+    : null
 
   return (
     <div
@@ -85,6 +99,8 @@ export default function DayView({
               {dayTasks.length
                 ? `${dayTasks.length} task${dayTasks.length === 1 ? '' : 's'} · ${openCount} open`
                 : 'Nothing scheduled yet'}
+              {earliest !== null &&
+                ` · ${formatTimeRange(minutesToTime(earliest), minutesToTime(latest))}`}
             </p>
           </div>
 
@@ -129,15 +145,51 @@ export default function DayView({
           ) : (
             <>
               <ul className="space-y-2.5">
-                {dayTasks.map((task) => (
-                  <TaskItem
-                    key={task.id}
-                    task={task}
-                    onToggle={onToggle}
-                    onDelete={onDelete}
-                    onEdit={(taskItem) => setEditingId(taskItem.id)}
-                  />
-                ))}
+                {dayTasks.map((task, index) => {
+                  const previous = dayTasks[index - 1]
+                  const minutes = timeToMinutes(task.startTime)
+                  const hour = minutes === null ? null : Math.floor(minutes / 60) * 60
+                  const previousMinutes = previous
+                    ? timeToMinutes(previous.startTime)
+                    : null
+                  const previousHour =
+                    previousMinutes === null
+                      ? null
+                      : Math.floor(previousMinutes / 60) * 60
+                  const isDone = Boolean(task.completed)
+                  const wasDone = Boolean(previous?.completed)
+                  const showHour =
+                    !isDone && hour !== null && hour !== previousHour
+                  const showAnytime =
+                    !isDone &&
+                    hour === null &&
+                    !wasDone &&
+                    (index === 0 || previousMinutes !== null)
+                  const showDone = isDone && !wasDone
+
+                  return (
+                    <Fragment key={task.id}>
+                      {(showHour || showAnytime || showDone) && (
+                        <li className="flex items-center gap-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-wine-500">
+                          <span className="tabular-nums">
+                            {showDone
+                              ? 'Done'
+                              : showHour
+                                ? formatHour(hour)
+                                : 'Anytime'}
+                          </span>
+                          <span className="h-px flex-1 bg-wine-500/15" />
+                        </li>
+                      )}
+                      <TaskItem
+                        task={task}
+                        onToggle={onToggle}
+                        onDelete={onDelete}
+                        onEdit={(taskItem) => setEditingId(taskItem.id)}
+                      />
+                    </Fragment>
+                  )
+                })}
                 {!dayTasks.length && (
                   <li className="rounded-2xl border border-dashed border-wine-400/30 bg-white/20 px-4 py-12 text-center text-sm text-wine-600">
                     A clear page. Add the first thing for this day.

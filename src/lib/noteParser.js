@@ -1,4 +1,4 @@
-import { parseWhen } from './parseWhen'
+import { parseTime, parseWhen } from './parseWhen'
 import { parseDateKey, todayStr, toDateKey } from '../hooks/useTasks'
 
 const MAX_TASKS = 60
@@ -106,12 +106,13 @@ export function parseNoteToTasks(text, today = todayStr()) {
     if (/^#+\s/.test(line)) continue
 
     const when = parseWhen(line, today)
+    const time = parseTime(when.rest)
     const dueDate = when.date ?? contextDate ?? today
-    const prio = detectPriority(when.rest)
+    const prio = detectPriority(time.rest)
     const recur = detectRecurrence(prio.rest)
     let title = cleanTitle(recur.rest)
     // "Buy flowers on Dec 20" -> drop the dangling "on" once the date is read.
-    if (when.date) {
+    if (when.date || time.start) {
       title = stripEdges(
         title.replace(/\b(by|on|at|for|due|sa|para|from|of)\s*$/i, '')
       )
@@ -121,6 +122,8 @@ export function parseNoteToTasks(text, today = todayStr()) {
     out.push({
       title: title.charAt(0).toUpperCase() + title.slice(1),
       dueDate,
+      startTime: time.start,
+      endTime: time.end,
       priority: prio.priority,
       recurrence: recur.recurrence,
     })

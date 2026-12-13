@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { timeToMinutes } from '../lib/time'
 
 const STORAGE_KEY = 'agenda-tasks'
 const RECUR_INTERVALS = ['daily', 'weekly', 'monthly']
@@ -31,6 +32,14 @@ export function sortTasks(a, b) {
   const aDue = a.dueDate ?? '9999-12-31'
   const bDue = b.dueDate ?? '9999-12-31'
   if (aDue !== bDue) return aDue < bDue ? -1 : 1
+  // Inside a day, timed tasks run in clock order and untimed ones follow.
+  const aTime = timeToMinutes(a.startTime)
+  const bTime = timeToMinutes(b.startTime)
+  if (aTime !== bTime) {
+    if (aTime === null) return 1
+    if (bTime === null) return -1
+    return aTime - bTime
+  }
   const aPriority = PRIORITY_ORDER[a.priority] ?? 3
   const bPriority = PRIORITY_ORDER[b.priority] ?? 3
   if (aPriority !== bPriority) return aPriority - bPriority
@@ -89,6 +98,8 @@ export function useTasks() {
         title: task.title,
         notes: task.notes || '',
         dueDate: task.dueDate || null,
+        startTime: task.startTime || null,
+        endTime: task.endTime || null,
         priority: task.priority || 'none',
         recurrence: RECUR_INTERVALS.includes(task.recurrence)
           ? task.recurrence

@@ -1,5 +1,6 @@
 import { parseDateKey, sortTasks, toDateKey, todayStr } from '../hooks/useTasks'
-import { addDays, parseWhen } from './parseWhen'
+import { addDays, parseTime, parseWhen } from './parseWhen'
+import { formatTimeRange } from './time'
 import { parseNoteToTasks } from './noteParser'
 
 const STRONG_TL = [
@@ -434,6 +435,8 @@ function lines(tasks, today, lang, { showDate = false } = {}) {
   return tasks
     .map((task) => {
       const bits = [`• ${task.title}`]
+      if (task.startTime)
+        bits.push(` · ${formatTimeRange(task.startTime, task.endTime)}`)
       if (showDate && task.dueDate) bits.push(` — ${localDate(task.dueDate, today, lang)}`)
       else if (task.priority && task.priority !== 'none')
         bits.push(` — ${capitalize(TEXT[lang][task.priority] ?? task.priority)}`)
@@ -460,6 +463,9 @@ function parseAddCommand(input, today, lang) {
 
   const when = parseWhen(rest, today)
   rest = when.rest
+
+  const time = parseTime(rest)
+  rest = time.rest
 
   let priority = 'none'
   if (/\b(high priority|urgent|important|asap|mahalaga|importante|taas nga prayoridad)\b/i.test(rest)) {
@@ -495,6 +501,8 @@ function parseAddCommand(input, today, lang) {
   return {
     title: title.charAt(0).toUpperCase() + title.slice(1),
     dueDate: when.date ?? today,
+    startTime: time.start,
+    endTime: time.end,
     priority,
     recurrence,
   }
@@ -824,6 +832,8 @@ export function getAssistantReply(
     if (!parsed) return { message: T.addFailed }
 
     const extras = []
+    if (parsed.startTime)
+      extras.push(formatTimeRange(parsed.startTime, parsed.endTime))
     if (parsed.priority !== 'none') extras.push(`${T[parsed.priority]} priority`)
     if (parsed.recurrence !== 'none')
       extras.push(`repeats ${T.recurrence[parsed.recurrence]}`)
