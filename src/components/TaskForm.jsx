@@ -17,6 +17,13 @@ export default function TaskForm({
   )
   const [priority, setPriority] = useState(initial?.priority ?? 'none')
   const [recurrence, setRecurrence] = useState(initial?.recurrence ?? 'none')
+  // Compact by default so the calendar gets the room. Opens when the card is
+  // hovered, focused, or edited.
+  const [expanded, setExpanded] = useState(Boolean(initial))
+
+  useEffect(() => {
+    if (initial) setExpanded(true)
+  }, [initial])
 
   // When a calendar day is picked, pre-fill the date unless one was typed already.
   useEffect(() => {
@@ -61,9 +68,14 @@ export default function TaskForm({
       : null
 
   return (
-    <form onSubmit={submit} className="glass rounded-[1.75rem] p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl font-semibold leading-none text-wine-900">
+    <form
+      onSubmit={submit}
+      onMouseEnter={() => setExpanded(true)}
+      onFocus={() => setExpanded(true)}
+      className="glass rounded-[1.75rem] px-4 py-3 sm:px-5 sm:py-4"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-serif text-lg font-semibold leading-none text-wine-900 sm:text-xl">
           {initial ? 'Edit task' : 'New task'}
         </h2>
         {defaultDateLabel && (
@@ -71,90 +83,127 @@ export default function TaskForm({
             Adding to {defaultDateLabel}
           </span>
         )}
-      </div>
-
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="What needs to be done?"
-        className="field w-full py-2.5"
-        autoFocus={!initial}
-        aria-label="Task title"
-      />
-
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <label className="col-span-2 flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700 sm:col-span-1">
-          Due date
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            className="field font-sans tracking-normal"
-          />
-        </label>
-
-        <label className="flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
-          Priority
-          <select
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-            className="field font-sans tracking-normal"
-          >
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p[0].toUpperCase() + p.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
-          Repeat
-          <select
-            value={recurrence}
-            onChange={(e) => setRecurrence(e.target.value)}
-            className="field font-sans tracking-normal"
-          >
-            <option value="none">Never</option>
-            {RECUR_INTERVALS.map((r) => (
-              <option key={r} value={r}>
-                {r[0].toUpperCase() + r.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
-      <label className="mt-3 flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
-        Notes
-        <input
-          type="text"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Optional details"
-          className="field font-sans tracking-normal"
-        />
-      </label>
-
-      <div className="mt-5 flex justify-end gap-2">
-        {initial && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-full px-4 py-2 text-sm font-medium text-wine-700 transition-colors hover:bg-white/50"
-          >
-            Cancel
-          </button>
-        )}
         <button
-          type="submit"
-          disabled={!title.trim()}
-          className="btn-wine px-5 py-2 text-sm font-semibold"
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+          className="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-wine-600 transition-colors hover:bg-white/60 hover:text-wine-900"
         >
-          {initial ? 'Save changes' : 'Add task'}
+          {expanded ? 'Fewer options' : 'More options'}
+          <svg
+            className={`h-3 w-3 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            viewBox="0 0 12 12"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M2.5 4.5L6 8l3.5-3.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
       </div>
+
+      <div className="mt-2 flex items-center gap-2">
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="What needs to be done?"
+          className="field w-full flex-1 py-2.5"
+          autoFocus={Boolean(initial)}
+          aria-label="Task title"
+        />
+        {!expanded && (
+          <button
+            type="submit"
+            disabled={!title.trim()}
+            className="btn-wine flex-shrink-0 px-4 py-2.5 text-sm font-semibold"
+          >
+            Add
+          </button>
+        )}
+      </div>
+
+      {expanded && (
+        <div className="animate-fade-in">
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <label className="col-span-2 flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700 sm:col-span-1">
+              Due date
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="field font-sans tracking-normal"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
+              Priority
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+                className="field font-sans tracking-normal"
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {p[0].toUpperCase() + p.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
+              Repeat
+              <select
+                value={recurrence}
+                onChange={(e) => setRecurrence(e.target.value)}
+                className="field font-sans tracking-normal"
+              >
+                <option value="none">Never</option>
+                {RECUR_INTERVALS.map((r) => (
+                  <option key={r} value={r}>
+                    {r[0].toUpperCase() + r.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <label className="mt-3 flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
+            Notes
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Optional details"
+              className="field font-sans tracking-normal"
+            />
+          </label>
+
+          <div className="mt-4 flex justify-end gap-2">
+            {initial && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="rounded-full px-4 py-2 text-sm font-medium text-wine-700 transition-colors hover:bg-white/50"
+              >
+                Cancel
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={!title.trim()}
+              className="btn-wine px-5 py-2 text-sm font-semibold"
+            >
+              {initial ? 'Save changes' : 'Add task'}
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   )
 }

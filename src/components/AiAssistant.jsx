@@ -6,8 +6,10 @@ import PixelHead from './PixelHead'
 const QUICK_PROMPTS = [
   "What's due today?",
   'Plan my day',
+  'Organize my notes',
+  'Summarize my notes',
   'Read my notes',
-  'Summary',
+  'Motivate me',
 ]
 
 let counter = 0
@@ -22,7 +24,7 @@ function welcome(tasks, today) {
   const late = open.filter(isOverdue).length
 
   if (!tasks.length) {
-    return "Hi, I'm Stoiz — your agenda keeper. Add a task and I'll help you look after it."
+    return "Hi, I'm Stoiz — your agenda keeper. I can read your notes, organize them, and keep your day in view. What can I do for you?"
   }
 
   const bits = []
@@ -30,7 +32,7 @@ function welcome(tasks, today) {
   if (late) bits.push(`${late} overdue`)
   return `Hi, I'm Stoiz — your agenda keeper. ${
     bits.length ? `You have ${bits.join(' and ')}.` : 'Your agenda is clear.'
-  } Ask me anything about your day.`
+  } I can also read and organize your notes. Ask me anything.`
 }
 
 export default function AiAssistant({
@@ -43,6 +45,7 @@ export default function AiAssistant({
   clearCompleted,
   notes = [],
   addNote,
+  appContext = {},
   queued,
   onQueuedHandled,
 }) {
@@ -91,6 +94,8 @@ export default function AiAssistant({
     else if (action.type === 'delete') deleteTask(action.id)
     else if (action.type === 'clearCompleted') clearCompleted()
     else if (action.type === 'addNote') addNote?.(action.note)
+    else if (action.type === 'addTasks')
+      action.tasks.forEach((task) => addTask(task))
   }
 
   function send(raw) {
@@ -100,7 +105,7 @@ export default function AiAssistant({
     setInput('')
     setMessages((prev) => [...prev, { id: nextId(), role: 'user', text }])
 
-    const result = getAssistantReply(text, tasks, today, notes)
+    const result = getAssistantReply(text, tasks, today, notes, appContext)
     applyAction(result.action)
     setTyping(true)
 
@@ -192,7 +197,7 @@ export default function AiAssistant({
         )}
       </div>
 
-      <div className="scroll-wine flex gap-1.5 overflow-x-auto px-4 pb-3">
+      <div className="scroll-wine flex flex-wrap gap-1.5 px-4 pb-3">
         {QUICK_PROMPTS.map((prompt) => (
           <button
             key={prompt}

@@ -75,8 +75,8 @@ export default function Calendar({
   })
 
   return (
-    <section className="glass rounded-[1.75rem]">
-      <div className="flex items-center justify-between gap-2 border-b border-white/50 px-3 py-3 sm:gap-3 sm:px-4 sm:py-4">
+    <section className="glass rounded-[1.75rem] shadow-[0_45px_100px_-55px_rgba(58,0,12,0.75)]">
+      <div className="flex items-center justify-between gap-2 border-b border-white/50 px-3 py-3 sm:gap-3 sm:px-5 sm:py-4 lg:py-5">
         <div className="flex items-center gap-2">
           <NavButton onClick={onPrevMonth} label="Previous month">
             <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none">
@@ -102,31 +102,31 @@ export default function Calendar({
           </NavButton>
         </div>
 
-        <h2 className="whitespace-nowrap font-serif text-[15px] font-semibold tracking-tight text-wine-900 sm:text-xl">
+        <h2 className="whitespace-nowrap font-serif text-[15px] font-semibold tracking-tight text-wine-900 sm:text-xl lg:text-2xl">
           {label}
         </h2>
 
         <button
           type="button"
           onClick={onToday}
-          className="glass-soft rounded-full px-2.5 py-1.5 text-xs font-medium text-wine-700 transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 sm:px-3"
+          className="glass-soft rounded-full px-2.5 py-1.5 text-xs font-medium text-wine-700 transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 sm:px-3 lg:px-4 lg:py-2"
         >
           Today
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 px-2 pb-1 pt-3">
+      <div className="grid grid-cols-7 gap-1 px-2 pb-1 pt-3 sm:gap-1.5 sm:px-3 sm:pt-4">
         {WEEKDAYS.map((day) => (
           <div
             key={day}
-            className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-wine-600"
+            className="text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-wine-600 lg:text-[11px]"
           >
             {day}
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 p-2 pt-1">
+      <div className="grid grid-cols-7 gap-1 p-2 pt-1 sm:gap-1.5 sm:p-3 sm:pt-2">
         {cells.map((cell) => (
           <DayCell
             key={cell.key}

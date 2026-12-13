@@ -1,48 +1,6 @@
 import { parseDateKey, sortTasks, toDateKey, todayStr } from '../hooks/useTasks'
-
-const WEEKDAYS = [
-  'sunday',
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-]
-
-const WEEKDAY_WORDS = {
-  sunday: 0,
-  linggo: 0,
-  domingo: 0,
-  monday: 1,
-  lunes: 1,
-  tuesday: 2,
-  martes: 2,
-  wednesday: 3,
-  miyerkules: 3,
-  miyerkules2: 3,
-  thursday: 4,
-  huwebes: 4,
-  friday: 5,
-  biyernes: 5,
-  saturday: 6,
-  sabado: 6,
-}
-
-const MONTHS = {
-  jan: 0,
-  feb: 1,
-  mar: 2,
-  apr: 3,
-  may: 4,
-  jun: 5,
-  jul: 6,
-  aug: 7,
-  sep: 8,
-  oct: 9,
-  nov: 10,
-  dec: 11,
-}
+import { addDays, parseWhen } from './parseWhen'
+import { parseNoteToTasks } from './noteParser'
 
 const STRONG_TL = [
   'ang', 'mga', 'ako', 'ikaw', 'siya', 'meron', 'mayroon', 'bukas', 'ngayon',
@@ -93,19 +51,71 @@ const TEXT = {
     clearEmpty: 'There are no completed tasks to clear.',
     cleared: ({ count }) => `Cleared ${plural(count, 'completed task')}.`,
     help:
-      'I keep an eye on your agenda and notes:\n' +
+      'I keep an eye on your agenda, notes, quotes and focus time:\n' +
       '• “What is due today?”\n' +
-      '• “What is overdue?”\n' +
-      '• “What is on Friday?”\n' +
       '• “Add call the studio tomorrow at high priority”\n' +
-      '• “Note: bring the printed swatches”\n' +
-      '• “Read my notes”\n' +
-      '• “Complete review the deck”\n' +
+      '• “Read my notes” or “Open note groceries”\n' +
+      '• “Summarize my notes”\n' +
+      '• “Organize my notes”\n' +
+      '• “Motivate me”\n' +
       '• “Plan my day”',
     greetingClear: 'Hi. Your agenda is clear. What can I do for you?',
     greeting: ({ bits }) => `Hi. You have ${bits}. What can I do for you?`,
+    howAreYou: ({ bits }) =>
+      `I'm well — quiet, caffeinated, and keeping watch.${bits ? ` ${bits}` : ''} What's on your mind?`,
+    whoAmI:
+      "I'm Stoiz, your agenda keeper. I live inside My Peace, so I can read your tasks, notes, quotes and focus time — and I only use them to help you.",
+    bye: 'Go gently. I will keep the light on here.',
+    jokes: [
+      'Why did the calendar take a nap? It had too many dates.',
+      'I tried to organize my thoughts, but they asked for an extension.',
+      'My favourite kind of task is the one that is already done.',
+    ],
+    motivate: ({ text, author }) =>
+      `“${text}”${author ? ` — ${author}` : ''}\n\nOne small step still counts.`,
+    quotesList: ({ count, lines }) =>
+      `You have ${plural(count, 'quote')} on the wall:\n${lines}`,
+    quotesEmpty:
+      'No quotes on the wall yet. Add one in Motivation, or ask me to motivate you.',
     notesEmpty: 'The board is empty. Say “Note: …” and I will save it.',
-    notesList: ({ lines }) => `Here is what is on your board:\n${lines}`,
+    notesList: ({ count, lines }) =>
+      `Here is what is on your board (${plural(count, 'note')}):\n${lines}`,
+    andMore: ({ count }) => `\n…and ${count} more.`,
+    noteFound: ({ title, body }) => `“${title}”:\n${body}`,
+    noteNotFound: ({ query }) => `I could not find a note matching “${query}”.`,
+    notesSearchNone: ({ query }) => `No note mentions “${query}”.`,
+    notesSummary: ({ count, pinned, newest, keywords }) =>
+      `You have ${plural(count, 'note')}${pinned ? `, ${pinned} pinned` : ''}. Most recently touched: “${newest}”.` +
+      (keywords.length ? `\nCommon threads: ${keywords.join(', ')}.` : ''),
+    notesSummaryEmpty:
+      'The board is empty, so there is nothing to summarize yet.',
+    organizeNotes: ({ count, notesCount, lines }) =>
+      `I found ${plural(count, 'task')} in ${plural(notesCount, 'note')} and added them to your agenda:\n${lines}`,
+    organizeAllClear:
+      'Everything I found in your notes is already on your agenda.',
+    organizeNothingInNote: ({ title }) =>
+      `I could not find any task-like lines in “${title}”.`,
+    pinnedWord: 'pinned',
+    focusStats: ({ count, todayMin, totalMin }) =>
+      `Focus time today: ${todayMin} min. All time: ${totalMin} min across ${plural(count, 'session')}.`,
+    focusNone:
+      'No focus sessions yet. Open the Focus timer and I will keep count.',
+    appStats: ({
+      open,
+      today,
+      overdue,
+      done,
+      notesCount,
+      quotesCount,
+      photos,
+      focusMin,
+      archived,
+      trashCount,
+    }) =>
+      `Here is the shape of things:\n` +
+      `• Agenda: ${plural(open, 'open task')}, ${today} due today, ${overdue} overdue, ${done} done\n` +
+      `• Notes: ${notesCount}\n• Quotes: ${quotesCount}\n• Photos: ${photos}\n• Focus: ${focusMin} min\n` +
+      `• Archive: ${archived} · Trash: ${trashCount}`,
     noteSaved: ({ title }) => `Saved “${title}” to your notes.`,
     noteHelp: 'What should I write down? Try: “Note: bring the printed swatches”.',
     planEmptyNext: ({ title, when }) =>
@@ -163,18 +173,70 @@ const TEXT = {
     clearEmpty: 'Wala pang natapos na gawain na puwedeng linisin.',
     cleared: ({ count }) => `Nilinis ang ${count} natapos na gawain.`,
     help:
-      'Binabantayan ko ang iyong agenda at mga nota:\n' +
+      'Binabantayan ko ang agenda, nota, quotes at focus time mo:\n' +
       '• “Ano ang gagawin ngayon?”\n' +
-      '• “Ano ang nalampasan na?”\n' +
       '• “Idagdag ang tawag sa studio bukas”\n' +
-      '• “Note: dalhin ang printed swatches”\n' +
-      '• “Basaha ang mga nota ko”\n' +
-      '• “Tapusin ang review ng deck”\n' +
+      '• “Basaha ang mga nota ko” o “Buksan ang nota groceries”\n' +
+      '• “Ibuod ang mga nota ko”\n' +
+      '• “Ayusin ang mga nota ko”\n' +
+      '• “Palakasin ang loob ko”\n' +
       '• “Plano para sa araw ko”',
     greetingClear: 'Kumusta. Malinis ang agenda mo. Ano ang maitutulong ko?',
     greeting: ({ bits }) => `Kumusta. May ${bits} ka. Ano ang maitutulong ko?`,
+    howAreYou: ({ bits }) =>
+      `Mabuti naman — tahimik at nagbabantay.${bits ? ` ${bits}` : ''} Ano ang nasa isip mo?`,
+    whoAmI:
+      'Ako si Stoiz, ang tagapag-alaga ng agenda mo. Nakatira ako sa My Peace, kaya nababasa ko ang mga gawain, nota, quotes at focus time mo — para lang matulungan ka.',
+    bye: 'Dahan-dahan lang. Nandito lang ako.',
+    jokes: [
+      'Bakit natulog ang kalendaryo? Sobra ang dates niya.',
+      'Sinubukan kong ayusin ang isip ko, pero humingi ng extension.',
+      'Paborito kong gawain ang tapos na.',
+    ],
+    motivate: ({ text, author }) =>
+      `“${text}”${author ? ` — ${author}` : ''}\n\nMalaki ang isang maliit na hakbang.`,
+    quotesList: ({ count, lines }) =>
+      `May ${count} kang quote sa wall:\n${lines}`,
+    quotesEmpty:
+      'Wala pang quote sa wall. Magdagdag sa Motivation, o hilingin mo akong magpalakas ng loob.',
     notesEmpty: 'Walang laman ang board. Sabihin ang “Note: …” at itatago ko.',
-    notesList: ({ lines }) => `Heto ang nasa board mo:\n${lines}`,
+    notesList: ({ count, lines }) =>
+      `Heto ang nasa board mo (${count} nota):\n${lines}`,
+    andMore: ({ count }) => `\n…at ${count} pa.`,
+    noteFound: ({ title, body }) => `“${title}”:\n${body}`,
+    noteNotFound: ({ query }) => `Wala akong makitang nota na “${query}”.`,
+    notesSearchNone: ({ query }) => `Walang notang tumutukoy sa “${query}”.`,
+    notesSummary: ({ count, pinned, newest, keywords }) =>
+      `May ${count} kang nota${pinned ? `, ${pinned} naka-pin` : ''}. Pinakahuling na-edit: “${newest}”.` +
+      (keywords.length ? `\nMadalas na paksa: ${keywords.join(', ')}.` : ''),
+    notesSummaryEmpty: 'Walang laman ang board, kaya wala pang buod.',
+    organizeNotes: ({ count, notesCount, lines }) =>
+      `Nakahanap ako ng ${count} gawain sa ${notesCount} nota at idinagdag ko sa agenda mo:\n${lines}`,
+    organizeAllClear:
+      'Nasa agenda mo na ang lahat ng nahanap ko sa mga nota mo.',
+    organizeNothingInNote: ({ title }) =>
+      `Wala akong nakitang linya na parang gawain sa “${title}”.`,
+    pinnedWord: 'naka-pin',
+    focusStats: ({ count, todayMin, totalMin }) =>
+      `Focus ngayon: ${todayMin} min. Kabuuan: ${totalMin} min sa ${count} session.`,
+    focusNone:
+      'Wala pang focus session. Buksan ang Focus timer at bibilangin ko.',
+    appStats: ({
+      open,
+      today,
+      overdue,
+      done,
+      notesCount,
+      quotesCount,
+      photos,
+      focusMin,
+      archived,
+      trashCount,
+    }) =>
+      `Heto ang kabuuan:\n` +
+      `• Agenda: ${open} bukas na gawain, ${today} ngayon, ${overdue} nalampasan, ${done} tapos\n` +
+      `• Nota: ${notesCount}\n• Quotes: ${quotesCount}\n• Larawan: ${photos}\n• Focus: ${focusMin} min\n` +
+      `• Archive: ${archived} · Trash: ${trashCount}`,
     noteSaved: ({ title }) => `Naitala ang “${title}” sa mga nota mo.`,
     noteHelp: 'Ano ang isusulat natin? Halimbawa: “Note: dalhin ang swatches”.',
     planEmptyNext: ({ title, when }) =>
@@ -232,18 +294,70 @@ const TEXT = {
     clearEmpty: 'Wala pa’y nahuman nga buluhaton nga malimpyohan.',
     cleared: ({ count }) => `Nalimpyohan ang ${count} ka nahuman nga buluhaton.`,
     help:
-      'Gibantayan nako ang imong agenda ug mga nota:\n' +
+      'Gibantayan nako ang agenda, nota, quotes ug focus time nimo:\n' +
       '• “Unsa ang buhaton karon?”\n' +
-      '• “Unsa ang nalapas na?”\n' +
       '• “Idugang ang tawag sa studio ugma”\n' +
-      '• “Note: dad-a ang printed swatches”\n' +
-      '• “Basaha akong mga nota”\n' +
-      '• “Humana ang review sa deck”\n' +
+      '• “Basaha akong mga nota” o “Ablihi ang nota groceries”\n' +
+      '• “I-summarize akong mga nota”\n' +
+      '• “Han-ayon akong mga nota”\n' +
+      '• “Dasigi ko”\n' +
       '• “Plano para sa adlaw”',
     greetingClear: 'Kumusta. Limpyo ang imong agenda. Unsa akong matabang?',
     greeting: ({ bits }) => `Kumusta. Naa kay ${bits}. Unsa akong matabang?`,
+    howAreYou: ({ bits }) =>
+      `Maayo ra — hilom ug nagbantay.${bits ? ` ${bits}` : ''} Unsa ang naa sa imong hunahuna?`,
+    whoAmI:
+      'Ako si Stoiz, ang tagapag-alaga sa imong agenda. Naa ko sa My Peace, busa mabasa nako ang imong buluhaton, nota, quotes ug focus time — para lang matabangan ka.',
+    bye: 'Hinay-hinay lang. Ania lang ko.',
+    jokes: [
+      'Ngano natulog ang kalendaryo? Sobra ka daghan ang dates.',
+      'Gisulayan nako han-ay ang akong hunahuna, pero nangayo og extension.',
+      'Paborito nako nga buluhaton ang nahuman na.',
+    ],
+    motivate: ({ text, author }) =>
+      `“${text}”${author ? ` — ${author}` : ''}\n\nAng gamay nga lakang, dakô gihapon.`,
+    quotesList: ({ count, lines }) =>
+      `Naa kay ${count} ka quote sa wall:\n${lines}`,
+    quotesEmpty:
+      'Wala pa’y quote sa wall. Idugang sa Motivation, o hangyoa ko nga dasigon ka.',
     notesEmpty: 'Walay sulod ang board. Isulti ang “Note: …” ug itago nako.',
-    notesList: ({ lines }) => `Ania ang naa sa imong board:\n${lines}`,
+    notesList: ({ count, lines }) =>
+      `Ania ang naa sa imong board (${count} ka nota):\n${lines}`,
+    andMore: ({ count }) => `\n…ug ${count} pa.`,
+    noteFound: ({ title, body }) => `“${title}”:\n${body}`,
+    noteNotFound: ({ query }) => `Wala koy nakit-an nga nota nga “${query}”.`,
+    notesSearchNone: ({ query }) => `Walay nota nga naghisgot sa “${query}”.`,
+    notesSummary: ({ count, pinned, newest, keywords }) =>
+      `Naa kay ${count} ka nota${pinned ? `, ${pinned} naka-pin` : ''}. Pinakabag-o: “${newest}”.` +
+      (keywords.length ? `\nKasagarang tema: ${keywords.join(', ')}.` : ''),
+    notesSummaryEmpty: 'Walay sulod ang board, busa wala pa’y summary.',
+    organizeNotes: ({ count, notesCount, lines }) =>
+      `Nakita nako ang ${count} ka buluhaton sa ${notesCount} ka nota ug gidugang sa imong agenda:\n${lines}`,
+    organizeAllClear:
+      'Naa na sa imong agenda ang tanan nakita nako sa imong mga nota.',
+    organizeNothingInNote: ({ title }) =>
+      `Wala koy nakit-an nga linya nga murag buluhaton sa “${title}”.`,
+    pinnedWord: 'naka-pin',
+    focusStats: ({ count, todayMin, totalMin }) =>
+      `Focus karon: ${todayMin} min. Tanan: ${totalMin} min sa ${count} ka session.`,
+    focusNone:
+      'Wala pa’y focus session. Ablihi ang Focus timer ug ihap nako.',
+    appStats: ({
+      open,
+      today,
+      overdue,
+      done,
+      notesCount,
+      quotesCount,
+      photos,
+      focusMin,
+      archived,
+      trashCount,
+    }) =>
+      `Ania ang kahimtang:\n` +
+      `• Agenda: ${open} ka bukas nga buluhaton, ${today} karon, ${overdue} nalapas, ${done} humana\n` +
+      `• Nota: ${notesCount}\n• Quotes: ${quotesCount}\n• Mga litrato: ${photos}\n• Focus: ${focusMin} min\n` +
+      `• Archive: ${archived} · Trash: ${trashCount}`,
     noteSaved: ({ title }) => `Natago ang “${title}” sa imong mga nota.`,
     noteHelp: 'Unsa ang isulat nato? Pananglitan: “Note: dad-a ang swatches”.',
     planEmptyNext: ({ title, when }) =>
@@ -286,18 +400,18 @@ const TEXT = {
   },
 }
 
+const FALLBACK_QUOTES = {
+  en: 'One small step still counts.',
+  tl: 'Malaki ang isang maliit na hakbang.',
+  ceb: 'Ang gamay nga lakang, dakô gihapon.',
+}
+
 function capitalize(value) {
   return value.charAt(0).toUpperCase() + value.slice(1)
 }
 
 function plural(count, word) {
   return `${count} ${word}${count === 1 ? '' : 's'}`
-}
-
-function addDays(key, days) {
-  const date = parseDateKey(key)
-  date.setDate(date.getDate() + days)
-  return toDateKey(date)
 }
 
 function humanDate(key, today) {
@@ -335,61 +449,6 @@ function stripEdges(value) {
     .replace(/^[\s,;:.\-–—]+|[\s,;:.\-–—]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-}
-
-export function parseWhen(input, today) {
-  let rest = input
-  let date = null
-
-  if (/\b(tomorrow|bukas|ugma)\b/i.test(rest)) {
-    rest = rest.replace(/\b(tomorrow|bukas|ugma)\b/i, ' ')
-    date = addDays(today, 1)
-  } else if (/\b(today|ngayon|karon)\b/i.test(rest)) {
-    rest = rest.replace(/\b(today|ngayon|karon)\b/i, ' ')
-    date = today
-  } else if (/\b(next week|sa susunod na linggo|sunod nga semana)\b/i.test(rest)) {
-    rest = rest.replace(/\b(next week|sa susunod na linggo|sunod nga semana)\b/i, ' ')
-    date = addDays(today, 7)
-  } else {
-    const iso = rest.match(/\b(\d{4}-\d{2}-\d{2})\b/)
-    if (iso) {
-      date = iso[1]
-      rest = rest.replace(iso[0], ' ')
-    } else {
-      const monthDay = rest.match(
-        /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?\b/i
-      )
-      if (monthDay) {
-        const month = MONTHS[monthDay[1].toLowerCase().slice(0, 3)]
-        const year = parseDateKey(today).getFullYear()
-        if (Number.isInteger(month)) {
-          date = toDateKey(new Date(year, month, Number(monthDay[2])))
-          rest = rest.replace(monthDay[0], ' ')
-        }
-      } else {
-        const weekday = rest.match(
-          /\b(next\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|miyerkules|huwebes|biyernes|sabado|linggo|domingo)\b/i
-        )
-        if (weekday) {
-          const target = WEEKDAY_WORDS[weekday[2].toLowerCase()]
-          if (Number.isInteger(target)) {
-            const base = parseDateKey(today)
-            let delta = (target - base.getDay() + 7) % 7
-            if (delta === 0 || weekday[1]) delta += 7
-            const dateValue = new Date(
-              base.getFullYear(),
-              base.getMonth(),
-              base.getDate() + delta
-            )
-            date = toDateKey(dateValue)
-            rest = rest.replace(weekday[0], ' ')
-          }
-        }
-      }
-    }
-  }
-
-  return { date, rest }
 }
 
 function parseAddCommand(input, today, lang) {
@@ -462,6 +521,107 @@ function findTask(query, list) {
   return best
 }
 
+function greetingBits(lang, dueCount, overdueCount) {
+  const bits = []
+  if (lang === 'tl') {
+    if (dueCount) bits.push(`${dueCount} gawain ngayon`)
+    if (overdueCount) bits.push(`${overdueCount} nalampasan`)
+  } else if (lang === 'ceb') {
+    if (dueCount) bits.push(`${dueCount} buluhaton karon`)
+    if (overdueCount) bits.push(`${overdueCount} nalapas`)
+  } else {
+    if (dueCount) bits.push(`${dueCount} due today`)
+    if (overdueCount) bits.push(`${overdueCount} overdue`)
+  }
+  return bits.join(lang === 'en' ? ' and ' : lang === 'tl' ? ' at ' : ' ug ')
+}
+
+function statusBits(lang, dueCount, overdueCount) {
+  const bits = []
+  if (lang === 'tl') {
+    if (dueCount) bits.push(`May ${dueCount} kang gawain ngayon.`)
+    if (overdueCount) bits.push(`May ${overdueCount} kang nalampasan.`)
+  } else if (lang === 'ceb') {
+    if (dueCount) bits.push(`Naa kay ${dueCount} ka buluhaton karon.`)
+    if (overdueCount) bits.push(`Naa kay ${overdueCount} ka nalapas.`)
+  } else {
+    if (dueCount) bits.push(`You have ${plural(dueCount, 'task')} due today.`)
+    if (overdueCount) {
+      bits.push(
+        `${plural(overdueCount, 'task')} ${
+          overdueCount === 1 ? 'is' : 'are'
+        } overdue.`
+      )
+    }
+  }
+  return bits.join(' ')
+}
+
+function findNote(query, notes) {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return null
+
+  let best = null
+  let bestScore = 0
+  for (const note of notes) {
+    const title = String(note.title ?? '').toLowerCase()
+    const body = String(note.body ?? '').toLowerCase()
+    let score = 0
+    if (title === needle) score = 100
+    else if (title.includes(needle)) score = 80
+    else if (needle.includes(title) && title.length > 2) score = 50
+    else if (body.includes(needle)) score = 40
+    if (score > bestScore) {
+      best = note
+      bestScore = score
+    }
+  }
+  return bestScore >= 40 ? best : null
+}
+
+function noteTitle(note) {
+  const title = String(note.title ?? '').trim()
+  if (title) return title
+  const firstLine = String(note.body ?? '').trim().split('\n')[0].trim()
+  return firstLine.slice(0, 48) || 'Untitled note'
+}
+
+function noteSnippet(note, max = 120) {
+  return String(note.body ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+}
+
+const NOTE_STOPWORDS = new Set(
+  (
+    'the and for with that this from have has had are was were you your our their ' +
+    'they them then than into over under about after before when what which while ' +
+    'just very can will would should could note notes task tasks thing things today ' +
+    'tomorrow also more most some any all but not its it’s im i’m dont don’t'
+  ).split(' ')
+)
+
+function noteKeywords(notes) {
+  const counts = new Map()
+  for (const note of notes) {
+    const words =
+      `${note.title ?? ''} ${note.body ?? ''}`.toLowerCase().match(/[a-z]{4,}/g) ?? []
+    for (const word of words) {
+      if (NOTE_STOPWORDS.has(word)) continue
+      counts.set(word, (counts.get(word) ?? 0) + 1)
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([word]) => word)
+}
+
+function focusMinutes(sessions) {
+  return sessions.reduce((total, session) => total + (session.minutes ?? 0), 0)
+}
+
 function parseNoteCommand(text, lang) {
   const match = text.match(
     /^(?:please\s+)?(?:note|take a note|write a note|save a note|isulat|i-note|magsulat|isulat mo|itago|itago mo)\s*[:\-–]?\s*(.+)$/i
@@ -477,7 +637,13 @@ function parseNoteCommand(text, lang) {
   }
 }
 
-export function getAssistantReply(input, tasks, today = todayStr(), notes = []) {
+export function getAssistantReply(
+  input,
+  tasks,
+  today = todayStr(),
+  notes = [],
+  context = {}
+) {
   const text = String(input ?? '').trim()
   const lower = text.toLowerCase()
   const lang = detectLanguage(text)
@@ -505,19 +671,145 @@ export function getAssistantReply(input, tasks, today = todayStr(), notes = []) 
     }
   }
 
+  // Turn tasks written inside notes into agenda items.
   if (
-    /\b(notes?|nota|mga nota|board)\b/i.test(lower) &&
-    /\b(read|show|list|what|about|basaha|ipakita|unsa|ano|anong|sulat)\b/i.test(lower)
+    /\b(organi[sz]e|ayusin|i-organize|iayos|han-ay|hanay|systematize)\b/i.test(
+      lower
+    ) &&
+    /\b(notes?|nota|board|mga nota)\b/i.test(lower)
   ) {
     if (!notes.length) return { message: T.notesEmpty }
-    const newest = [...notes]
-      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
-      .slice(0, 6)
+
+    const query = stripEdges(
+      text
+        .replace(
+          /\b(please|organi[sz]e|ayusin|i-organize|iayos|han-ay|hanay|systematize|my|the|all|mga|ko|akong|aong|notes?|note|nota|board)\b/gi,
+          ' '
+        )
+    )
+    const target = query ? findNote(query, notes) : null
+    const sourceNotes = target ? [target] : notes
+
+    const seen = new Set(
+      tasks.map((task) => task.title.trim().toLowerCase()).filter(Boolean)
+    )
+    const picked = []
+    for (const note of sourceNotes) {
+      for (const candidate of parseNoteToTasks(note.body, today)) {
+        const key = candidate.title.trim().toLowerCase()
+        if (!key || seen.has(key)) continue
+        seen.add(key)
+        picked.push(candidate)
+        if (picked.length >= 40) break
+      }
+      if (picked.length >= 40) break
+    }
+
+    if (!picked.length) {
+      return {
+        message: target
+          ? T.organizeNothingInNote({ title: noteTitle(target) })
+          : T.organizeAllClear,
+      }
+    }
+
+    const preview = picked.slice(0, 8).map((task) => `• ${task.title}`).join('\n')
+    return {
+      message: T.organizeNotes({
+        count: picked.length,
+        notesCount: sourceNotes.length,
+        lines:
+          preview +
+          (picked.length > 8
+            ? T.andMore({ count: picked.length - 8 })
+            : ''),
+      }),
+      action: { type: 'addTasks', tasks: picked },
+    }
+  }
+
+  // Reading, searching and summarizing notes. "Task notes" and count questions
+  // fall through to their own handlers.
+  if (
+    /\b(notes?|nota|mga nota|board)\b/i.test(lower) &&
+    !/\btask notes?\b/i.test(lower) &&
+    !/\b(how many|ilan|pila)\b/i.test(lower)
+  ) {
+    if (!notes.length) return { message: T.notesEmpty }
+
+    const ordered = [...notes].sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
+      return String(b.updatedAt ?? b.createdAt).localeCompare(
+        String(a.updatedAt ?? a.createdAt)
+      )
+    })
+
+    if (/\b(summar\w*|sum up|buod|ibuod|sumaryo|katingbanan)\b/i.test(lower)) {
+      const keywords = noteKeywords(notes)
+      return {
+        message: T.notesSummary({
+          count: notes.length,
+          pinned: notes.filter((note) => note.pinned).length,
+          newest: noteTitle(ordered[0]),
+          keywords,
+        }),
+      }
+    }
+
+    const wantedQuery = stripEdges(
+      text
+        .replace(
+          /^(please\s+)?(find|search|look for|where is|locate|hanapin|pangitaa|pangita|open|read|show|see|tell me about|basaha|ipakita|buksan)\b/i,
+          ' '
+        )
+        .replace(
+          /\b(what'?s|what is|ano ang|unsa ang|inside|laman|sulod)\b/gi,
+          ' '
+        )
+        .replace(
+          /\b(my|the|a|an|about|for|on|in|regarding|with|notes?|note|nota|mga|board|ko|akong|aong|ang|ng|sa|ug)\b/gi,
+          ' '
+        )
+    )
+    const wantsSearch = /\b(find|search|look for|where|hanapin|pangitaa|pangita)\b/i.test(
+      lower
+    )
+    const wantsSpecific =
+      /\b(open|read|show|see|tell me about|what'?s in|what is in|inside|laman|sulod|basaha|buksan|ipakita)\b/i.test(
+        lower
+      )
+
+    if ((wantsSearch || wantsSpecific) && wantedQuery) {
+      const found = findNote(wantedQuery, notes)
+      if (found) {
+        const body = String(found.body ?? '')
+        return {
+          message: T.noteFound({
+            title: noteTitle(found),
+            body: body.slice(0, 1500) + (body.length > 1500 ? '…' : ''),
+          }),
+        }
+      }
+      return { message: T.noteNotFound({ query: wantedQuery }) }
+    }
+
+    const newest = ordered.slice(0, 8)
+    const lines = newest
+      .map((note) => {
+        const snippet = noteSnippet(note)
+        return `• ${noteTitle(note)}${
+          note.pinned ? ` (${T.pinnedWord})` : ''
+        }${snippet ? ` — ${snippet}` : ''}`
+      })
+      .join('\n')
     return {
       message: T.notesList({
-        lines: newest
-          .map((note) => `• ${note.title || note.body.slice(0, 40)}`)
-          .join('\n'),
+        count: notes.length,
+        lines:
+          lines +
+          (ordered.length > newest.length
+            ? T.andMore({ count: ordered.length - newest.length })
+            : ''),
       }),
     }
   }
@@ -601,20 +893,106 @@ export function getAssistantReply(input, tasks, today = todayStr(), notes = []) 
     }
   }
 
-  if (/\b(help|commands|tulong|tabang)\b/i.test(lower)) {
+  if (
+    /\b(how are you|how'?s it going|how have you been|kumusta ka|kamusta ka|musta ka|kumusta na|musta na)\b/i.test(
+      lower
+    )
+  ) {
+    return {
+      message: T.howAreYou({
+        bits: statusBits(lang, dueToday.length, overdue.length),
+      }),
+    }
+  }
+
+  if (
+    /\b(who are you|what are you|your name|who is stoiz|sino ka|ano ka|kinsa ka|unsa ka)\b/i.test(
+      lower
+    )
+  ) {
+    return { message: T.whoAmI }
+  }
+
+  if (/^(bye|goodbye|good night|goodnight|see you|paalam|babay)\b/i.test(lower)) {
+    return { message: T.bye }
+  }
+
+  if (
+    /\b(joke|jokes|make me laugh|something funny|biro|patawa|kataw-anan)\b/i.test(
+      lower
+    )
+  ) {
+    const jokes = T.jokes ?? TEXT.en.jokes
+    return { message: jokes[Math.floor(Math.random() * jokes.length)] }
+  }
+
+  const quotePool = (context.quotes ?? []).filter((quote) => quote?.text)
+  if (
+    /\b(motivat\w*|inspir\w*|encourag\w*|palakasin|dasig|ganahan|quote me)\b/i.test(
+      lower
+    )
+  ) {
+    const pick = quotePool.length
+      ? quotePool[Math.floor(Math.random() * quotePool.length)]
+      : { text: FALLBACK_QUOTES[lang], author: 'Stoiz' }
+    return {
+      message: T.motivate({ text: pick.text, author: pick.author }),
+    }
+  }
+
+  if (/\b(quotes?|sipi|kinutlo)\b/i.test(lower)) {
+    if (!quotePool.length) return { message: T.quotesEmpty }
+    return {
+      message: T.quotesList({
+        count: quotePool.length,
+        lines: quotePool
+          .slice(-8)
+          .reverse()
+          .map(
+            (quote) =>
+              `• “${quote.text}”${quote.author ? ` — ${quote.author}` : ''}`
+          )
+          .join('\n'),
+      }),
+    }
+  }
+
+  if (
+    /\b(focus|focused|deep work|study time|pomodoro|pokus)\b/i.test(lower)
+  ) {
+    const sessions = context.sessions ?? []
+    if (!sessions.length) return { message: T.focusNone }
+    const todayMin = sessions
+      .filter(
+        (session) =>
+          session.endedAt && toDateKey(new Date(session.endedAt)) === today
+      )
+      .reduce((sum, session) => sum + (session.minutes ?? 0), 0)
+    return {
+      message: T.focusStats({
+        count: sessions.length,
+        todayMin,
+        totalMin: focusMinutes(sessions),
+      }),
+    }
+  }
+
+  if (
+    /\b(help|commands|what can you do|ano ang kaya mo|unsa ang kaya nimo|tulong|tabang)\b/i.test(
+      lower
+    )
+  ) {
     return { message: T.help }
   }
 
   if (
-    /^(hi|hello|hey|yo|good morning|good evening|kumusta|musta|maayong buntag|maayong gabii)\b/i.test(
+    /^(hi|hello|hey|yo|good morning|good afternoon|good evening|kumusta|musta|maayong buntag|maayong adlaw|maayong gabii|magandang umaga|magandang gabi)\b/i.test(
       lower
     )
   ) {
-    const bits = []
-    if (dueToday.length) bits.push(`${dueToday.length} ${T.todayWord}`)
-    if (overdue.length) bits.push(`${overdue.length} overdue`)
+    const bits = greetingBits(lang, dueToday.length, overdue.length)
     return {
-      message: bits.length ? T.greeting({ bits: bits.join(' and ') }) : T.greetingClear,
+      message: bits ? T.greeting({ bits }) : T.greetingClear,
     }
   }
 
@@ -749,21 +1127,34 @@ export function getAssistantReply(input, tasks, today = todayStr(), notes = []) 
   }
 
   if (
-    /\b(summary|overview|how am i doing|status|everything|kabuuan|kahimtang)\b/i.test(
+    /\b(summary|summar\w*|overview|how am i doing|status|everything|how many|kabuuan|kahimtang|ibuod)\b/i.test(
       lower
     )
   ) {
-    if (!tasks.length) return { message: T.summaryEmpty }
-    const next = upcoming.sort(sortTasks)[0]
+    const sessions = context.sessions ?? []
+    const quotesCount = (context.quotes ?? []).length
+    const photos = context.images ?? 0
+    if (
+      !tasks.length &&
+      !notes.length &&
+      !quotesCount &&
+      !sessions.length &&
+      !photos
+    ) {
+      return { message: T.summaryEmpty }
+    }
     return {
-      message: T.summary({
+      message: T.appStats({
         open: open.length,
         today: dueToday.length,
         overdue: overdue.length,
         done: done.length,
-        next: next
-          ? { title: next.title, when: localDate(next.dueDate, today, lang) }
-          : null,
+        notesCount: notes.length,
+        quotesCount,
+        photos,
+        focusMin: focusMinutes(sessions),
+        archived: context.archivedCount ?? 0,
+        trashCount: context.trashCount ?? 0,
       }),
     }
   }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { parseDateKey, todayStr, toDateKey } from '../hooks/useTasks'
 import { groupByDate, parseNoteToTasks } from '../lib/noteParser'
+import NoteView from './NoteView'
 
 const TONES = {
   cream: {
@@ -60,9 +61,7 @@ export default function NotesBoard({
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [color, setColor] = useState('cream')
-  const [editingId, setEditingId] = useState(null)
-  const [draftTitle, setDraftTitle] = useState('')
-  const [draftBody, setDraftBody] = useState('')
+  const [zoomId, setZoomId] = useState(null)
   const [confirmId, setConfirmId] = useState(null)
   const [organizingId, setOrganizingId] = useState(null)
   const [organized, setOrganized] = useState(null)
@@ -77,6 +76,7 @@ export default function NotesBoard({
   )
 
   const organizing = notes.find((note) => note.id === organizingId) ?? null
+  const zoomNote = notes.find((note) => note.id === zoomId) ?? null
   const parsed = organizing
     ? parseNoteToTasks(organizing.body, today)
     : []
@@ -89,19 +89,6 @@ export default function NotesBoard({
     setTitle('')
     setBody('')
     setColor('cream')
-  }
-
-  function beginEdit(note) {
-    setEditingId(note.id)
-    setDraftTitle(note.title)
-    setDraftBody(note.body)
-    setConfirmId(null)
-  }
-
-  function saveEdit(note) {
-    if (!draftBody.trim()) return
-    updateNote(note.id, { title: draftTitle.trim(), body: draftBody.trim() })
-    setEditingId(null)
   }
 
   function confirmOrganize() {
@@ -227,12 +214,22 @@ export default function NotesBoard({
           {sorted.map((note, index) => {
             const tone = TONES[note.color] ?? TONES.cream
             const tilt = ((index % 3) - 1) * 0.9
-            const editing = editingId === note.id
 
             return (
               <article
                 key={note.id}
-                className={`group relative mb-4 break-inside-avoid rounded-[1.25rem] border p-4 shadow-[0_18px_34px_-24px_rgba(58,0,12,0.6)] transition-transform hover:-translate-y-0.5 ${tone.card}`}
+                onClick={() => setZoomId(note.id)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setZoomId(note.id)
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open note ${note.title || note.body.slice(0, 40)}`}
+                className={`group relative mb-4 cursor-pointer break-inside-avoid rounded-[1.25rem] border p-4 shadow-[0_18px_34px_-24px_rgba(58,0,12,0.6)] transition-all hover:-translate-y-0.5 hover:shadow-[0_24px_44px_-26px_rgba(58,0,12,0.7)] focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 ${tone.card}`}
                 style={{ transform: `rotate(${tilt}deg)` }}
               >
                 <span
@@ -248,7 +245,10 @@ export default function NotesBoard({
                   )}
                   <button
                     type="button"
-                    onClick={() => togglePin(note.id)}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      togglePin(note.id)
+                    }}
                     aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
                     className="ml-auto rounded-full p-1 text-wine-400 opacity-70 transition-all hover:bg-white/60 hover:text-wine-800 md:opacity-0 md:group-hover:opacity-100"
                   >
@@ -263,40 +263,7 @@ export default function NotesBoard({
                   </button>
                 </div>
 
-                {editing ? (
-                  <div className="mt-1">
-                    <input
-                      value={draftTitle}
-                      onChange={(event) => setDraftTitle(event.target.value)}
-                      aria-label="Edit note title"
-                      className="field w-full py-1.5 text-xs"
-                    />
-                    <textarea
-                      value={draftBody}
-                      onChange={(event) => setDraftBody(event.target.value)}
-                      aria-label="Edit note body"
-                      rows={4}
-                      className="field mt-2 w-full resize-y py-1.5 text-sm leading-relaxed"
-                    />
-                    <div className="mt-2 flex justify-end gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="rounded-full px-3 py-1.5 text-[11px] font-medium text-wine-600 hover:bg-white/60"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => saveEdit(note)}
-                        className="rounded-full bg-wine-700 px-3 py-1.5 text-[11px] font-semibold text-cream-100 transition-colors hover:bg-wine-800"
-                      >
-                        Save
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <>
+                <>
                     {note.title && (
                       <h3 className="mt-0.5 font-serif text-lg font-semibold leading-snug text-wine-900">
                         {note.title}
@@ -312,7 +279,10 @@ export default function NotesBoard({
                       <div className="flex items-center gap-0.5">
                         <button
                           type="button"
-                          onClick={() => setOrganizingId(note.id)}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setOrganizingId(note.id)
+                          }}
                           aria-label="Organize note into agenda"
                           title="Organize into agenda"
                           className="rounded-full p-1.5 text-wine-500 transition-colors hover:bg-white/60 hover:text-wine-800"
@@ -337,7 +307,10 @@ export default function NotesBoard({
                         </button>
                         <button
                           type="button"
-                          onClick={() => archiveNote(note.id)}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            archiveNote(note.id)
+                          }}
                           aria-label="Archive note"
                           title="Archive note"
                           className="rounded-full p-1.5 text-wine-500 transition-colors hover:bg-white/60 hover:text-wine-800"
@@ -359,7 +332,10 @@ export default function NotesBoard({
                         </button>
                         <button
                           type="button"
-                          onClick={() => beginEdit(note)}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setZoomId(note.id)
+                          }}
                           aria-label="Edit note"
                           className="rounded-full p-1.5 text-wine-500 transition-colors hover:bg-white/60 hover:text-wine-800"
                         >
@@ -377,14 +353,18 @@ export default function NotesBoard({
                           <>
                             <button
                               type="button"
-                              onClick={() => setConfirmId(null)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                setConfirmId(null)
+                              }}
                               className="rounded-full px-2 py-1 text-[10px] font-medium text-wine-600 hover:bg-white/60"
                             >
                               Keep
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
+                              onClick={(event) => {
+                                event.stopPropagation()
                                 deleteNote(note.id)
                                 setConfirmId(null)
                               }}
@@ -396,7 +376,10 @@ export default function NotesBoard({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setConfirmId(note.id)}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setConfirmId(note.id)
+                            }}
                             aria-label="Delete note"
                             className="rounded-full p-1.5 text-wine-500 transition-colors hover:bg-red-100/70 hover:text-red-700"
                           >
@@ -414,11 +397,29 @@ export default function NotesBoard({
                       </div>
                     </div>
                   </>
-                )}
               </article>
             )
           })}
         </div>
+      )}
+
+      {zoomNote && (
+        <NoteView
+          key={zoomNote.id}
+          note={zoomNote}
+          onClose={() => setZoomId(null)}
+          onSave={updateNote}
+          onDelete={deleteNote}
+          onArchive={(id) => {
+            archiveNote(id)
+            setZoomId(null)
+          }}
+          onPin={togglePin}
+          onOrganize={(note) => {
+            setZoomId(null)
+            setOrganizingId(note.id)
+          }}
+        />
       )}
 
       {organizing && (

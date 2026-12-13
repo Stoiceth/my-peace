@@ -94,6 +94,7 @@ export default function App() {
   const [dayView, setDayView] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [tab, setTab] = useState('all')
+  const [railOpen, setRailOpen] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [queued, setQueued] = useState(null)
   const [booting, setBooting] = useState(true)
@@ -361,7 +362,7 @@ export default function App() {
           onCancel={() => setEditingId(null)}
         />
 
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div id="calendar" className="order-2 min-w-0 scroll-mt-4 lg:order-1">
             <Calendar
               year={year}
@@ -375,7 +376,60 @@ export default function App() {
             />
           </div>
 
-          <section className="glass order-1 rounded-[1.75rem] lg:order-2 lg:sticky lg:top-6">
+          <section
+            className={`group/tasks glass order-1 rounded-[1.75rem] transition-[width] duration-300 lg:order-2 lg:sticky lg:top-6 lg:overflow-hidden ${
+              railOpen
+                ? 'lg:w-[23rem]'
+                : 'lg:w-[4rem] lg:hover:w-[23rem] lg:focus-within:w-[23rem]'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setRailOpen(true)}
+              aria-label="Open the all tasks panel"
+              className={`${
+                railOpen
+                  ? 'hidden'
+                  : 'hidden lg:flex lg:group-hover/tasks:hidden lg:group-focus-within/tasks:hidden'
+              } w-full flex-col items-center gap-3 py-5 text-wine-600 transition-colors hover:bg-white/30`}
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-wine-600/10 text-wine-700">
+                <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M3 4.5h10M3 8h10M3 11.5h6.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              <span className="[writing-mode:vertical-rl] text-[10px] font-semibold uppercase tracking-[0.24em]">
+                All tasks
+              </span>
+              <span className="rounded-full bg-wine-600/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums">
+                {visibleTasks.length}
+              </span>
+              <span className="mt-2 text-wine-400">
+                <svg className="h-3.5 w-3.5" viewBox="0 0 14 14" fill="none">
+                  <path
+                    d="M8.5 3.5L5 7l3.5 3.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </button>
+
+            <div
+              onClick={() => setRailOpen(true)}
+              className={`lg:w-[23rem] ${
+                railOpen
+                  ? 'block'
+                  : 'block lg:hidden lg:group-hover/tasks:block lg:group-focus-within/tasks:block'
+              }`}
+            >
             <div className="border-b border-white/50 p-5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -391,15 +445,35 @@ export default function App() {
                       ` · ${visibleTasks.filter((t) => !t.completed).length} open`}
                   </p>
                 </div>
-                {selectedDate && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDate(null)}
-                    className="flex-shrink-0 rounded-full border border-white/70 bg-white/40 px-3 py-1.5 text-xs font-medium text-wine-700 backdrop-blur-md transition-colors hover:bg-white/70"
-                  >
-                    Clear
-                  </button>
-                )}
+                <div className="flex flex-shrink-0 items-center gap-1.5">
+                  {selectedDate && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDate(null)}
+                      className="rounded-full border border-white/70 bg-white/40 px-3 py-1.5 text-xs font-medium text-wine-700 backdrop-blur-md transition-colors hover:bg-white/70"
+                    >
+                      Clear
+                    </button>
+                  )}
+                  {railOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setRailOpen(false)}
+                      aria-label="Collapse the all tasks panel"
+                      className="hidden rounded-full border border-white/70 bg-white/40 p-1.5 text-wine-600 transition-colors hover:bg-white/70 hover:text-wine-900 lg:block"
+                    >
+                      <svg className="h-3.5 w-3.5" viewBox="0 0 14 14" fill="none">
+                        <path
+                          d="M5.5 3.5L9 7l-3.5 3.5"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {!selectedDate && (
@@ -435,7 +509,7 @@ export default function App() {
               )}
             </div>
 
-            <ul className="scroll-wine max-h-[30rem] space-y-2.5 overflow-y-auto p-4">
+            <ul className="scroll-wine max-h-[36rem] space-y-2.5 overflow-y-auto p-4">
               {visibleTasks.map((task) => (
                 <TaskItem
                   key={task.id}
@@ -467,6 +541,7 @@ export default function App() {
                 </button>
               </div>
             )}
+            </div>
           </section>
         </div>
           </>
@@ -550,6 +625,13 @@ export default function App() {
         clearCompleted={clearCompletedToTrash}
         notes={notes}
         addNote={addNote}
+        appContext={{
+          quotes,
+          sessions,
+          images: images.length,
+          trashCount: trash.entries.length,
+          archivedCount: archivedTasks.length + archivedNotes.length,
+        }}
         queued={queued}
         onQueuedHandled={() => setQueued(null)}
       />

@@ -1,4 +1,4 @@
-import { parseWhen } from './agendaAI'
+import { parseWhen } from './parseWhen'
 import { parseDateKey, todayStr, toDateKey } from '../hooks/useTasks'
 
 const MAX_TASKS = 60
