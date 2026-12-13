@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import PixelHead from './PixelHead'
 
-export default function TopBar({ onHome, onKeep, keepCount = 0 }) {
+export default function TopBar({
+  onHome,
+  onKeep,
+  keepCount = 0,
+  stoizHidden = false,
+  onToggleStoiz,
+}) {
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -23,8 +29,8 @@ export default function TopBar({ onHome, onKeep, keepCount = 0 }) {
         </span>
       </button>
 
-      <div className="flex items-center gap-3">
-        <div className="text-right">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="hidden text-right sm:block">
           <p className="font-serif text-lg font-semibold leading-none tabular-nums text-cream-100 sm:text-xl">
             {now.toLocaleTimeString(undefined, {
               hour: 'numeric',
@@ -39,6 +45,47 @@ export default function TopBar({ onHome, onKeep, keepCount = 0 }) {
             })}
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={onToggleStoiz}
+          aria-label={stoizHidden ? 'Show Stoiz' : 'Hide Stoiz'}
+          aria-pressed={stoizHidden}
+          title={stoizHidden ? 'Show Stoiz' : 'Hide Stoiz'}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cream-200/60 sm:h-10 sm:w-10 ${
+            stoizHidden
+              ? 'border-cream-200/25 bg-cream-100/20 text-cream-100 hover:bg-cream-100/30'
+              : 'border-white/25 bg-white/10 text-cream-100 hover:bg-white/20'
+          }`}
+        >
+          {stoizHidden ? (
+            <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M1.5 8S4 3.7 8 3.7 14.5 8 14.5 8 12 12.3 8 12.3 1.5 8 1.5 8Z"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinejoin="round"
+              />
+              <circle cx="8" cy="8" r="2.1" stroke="currentColor" strokeWidth="1.3" />
+            </svg>
+          ) : (
+            <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M6.3 3.9A7.2 7.2 0 0 1 8 3.7c4 0 6.5 4.3 6.5 4.3a12.8 12.8 0 0 1-2.4 2.9M9.8 12.1c-.6.15-1.2.2-1.8.2-4 0-6.5-4.3-6.5-4.3a12.9 12.9 0 0 1 3.3-3.5"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2.4 13.6 13.6 2.4"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+        </button>
 
         <button
           type="button"

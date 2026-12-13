@@ -96,6 +96,23 @@ export default function App() {
   const [queued, setQueued] = useState(null)
   const [booting, setBooting] = useState(true)
   const [keepOpen, setKeepOpen] = useState(false)
+  const [stoizHidden, setStoizHidden] = useState(() => {
+    try {
+      return localStorage.getItem('agenda-stoiz-hidden') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  function toggleStoiz() {
+    const next = !stoizHidden
+    setStoizHidden(next)
+    try {
+      localStorage.setItem('agenda-stoiz-hidden', next ? '1' : '0')
+    } catch {
+      // ignore private-mode storage errors
+    }
+  }
 
   const {
     notes: allNotes,
@@ -261,6 +278,8 @@ export default function App() {
           onHome={() => navigate('home')}
           onKeep={() => setKeepOpen(true)}
           keepCount={trash.entries.length}
+          stoizHidden={stoizHidden}
+          onToggleStoiz={toggleStoiz}
         />
 
         <main key={view} className={booting ? 'opacity-0' : 'view-enter'}>
@@ -511,7 +530,7 @@ export default function App() {
         />
       )}
 
-      {!dayView && !assistantOpen && (
+      {!dayView && !assistantOpen && !stoizHidden && (
         <FloatingStoiz onOpen={openAssistantWith} />
       )}
 
