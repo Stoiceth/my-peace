@@ -29,6 +29,7 @@ import KeepPanel from './components/KeepPanel'
 import SyncPanel from './components/SyncPanel'
 import Profile from './components/Profile'
 import useCloudSync from './hooks/useCloudSync'
+import { useFocusTimer } from './hooks/useFocusTimer'
 import { ProfileContext } from './lib/profileContext'
 import { applyAccent } from './lib/accent'
 
@@ -138,6 +139,7 @@ export default function App() {
   const { images, addImage, updateCaption, deleteImage, error: galleryError } =
     useGallery()
   const { sessions, addSession } = useFocusSessions()
+  const focusTimer = useFocusTimer({ addSession, tasks })
   const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
   const trash = useTrash()
   const {
@@ -604,7 +606,7 @@ export default function App() {
             tasks={tasks}
             toggleTask={toggleTask}
             sessions={sessions}
-            addSession={addSession}
+            timer={focusTimer}
           />
         )}
 

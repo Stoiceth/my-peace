@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { todayStr } from '../hooks/useTasks'
 import { isSameDay } from '../hooks/useFocusSessions'
 import Hourglass from './Hourglass'
@@ -15,26 +15,29 @@ function formatClock(totalSeconds) {
     : `${pad(minutes)}:${pad(seconds)}`
 }
 
-export default function FocusTimer({ tasks, toggleTask, sessions, addSession }) {
-  const [duration, setDuration] = useState(25 * 60)
-  const [remaining, setRemaining] = useState(25 * 60)
-  const [running, setRunning] = useState(false)
-  const [finished, setFinished] = useState(false)
-  const [selectedTask, setSelectedTask] = useState('')
+export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
+  const {
+    duration,
+    remaining,
+    running,
+    finished,
+    selectedTask,
+    activeTask,
+    progress,
+    setMinutes,
+    start,
+    pause,
+    reset,
+    selectTask,
+  } = timer
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
-
-  const endRef = useRef(0)
-  const completedRef = useRef(false)
   const today = todayStr()
 
   const openTasks = useMemo(
     () => tasks.filter((task) => !task.completed),
     [tasks]
   )
-
-  const activeTask = tasks.find((task) => task.id === selectedTask) ?? null
-  const progress = duration > 0 ? remaining / duration : 0
 
   const todaySessions = sessions.filter((session) =>
     isSameDay(session.endedAt, today)
@@ -43,62 +46,6 @@ export default function FocusTimer({ tasks, toggleTask, sessions, addSession }) 
     todaySessions.reduce((sum, session) => sum + session.minutes, 0)
   )
 
-  useEffect(() => {
-    if (!running) return
-
-    function tick() {
-      const left = Math.max(0, Math.ceil((endRef.current - Date.now()) / 1000))
-      setRemaining(left)
-      if (left <= 0 && !completedRef.current) {
-        completedRef.current = true
-        setRunning(false)
-        setFinished(true)
-        addSession({
-          minutes: duration / 60,
-          taskId: selectedTask || null,
-          taskTitle: activeTask?.title ?? '',
-        })
-      }
-    }
-
-    tick()
-    const interval = setInterval(tick, 250)
-    return () => clearInterval(interval)
-  }, [running, duration, selectedTask, activeTask, addSession])
-
-  function applyMinutes(minutes) {
-    if (running) return
-    const seconds = Math.max(1, Math.min(180, Math.round(minutes))) * 60
-    setDuration(seconds)
-    setRemaining(seconds)
-    setFinished(false)
-    setError('')
-    completedRef.current = false
-  }
-
-  function start() {
-    const seconds = remaining <= 0 ? duration : remaining
-    if (seconds <= 0) return
-    setRemaining(seconds)
-    endRef.current = Date.now() + seconds * 1000
-    completedRef.current = false
-    setFinished(false)
-    setRunning(true)
-  }
-
-  function pause() {
-    const left = Math.max(0, Math.ceil((endRef.current - Date.now()) / 1000))
-    setRemaining(left)
-    setRunning(false)
-  }
-
-  function reset() {
-    setRunning(false)
-    setRemaining(duration)
-    setFinished(false)
-    completedRef.current = false
-  }
-
   function submitCustom(event) {
     event.preventDefault()
     const value = Number(custom)
@@ -106,7 +53,8 @@ export default function FocusTimer({ tasks, toggleTask, sessions, addSession }) 
       setError('Choose between 1 and 180 minutes.')
       return
     }
-    applyMinutes(value)
+    setMinutes(value)
+    setError('')
     setCustom('')
   }
 
@@ -185,7 +133,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, addSession }) 
                   type="button"
                   onClick={() => {
                     toggleTask(activeTask.id)
-                    setSelectedTask('')
+                    selectTask('')
                   }}
                   className="rounded-full border border-wine-600/30 bg-wine-600/10 px-4 py-2.5 text-sm font-semibold text-wine-800 transition-colors hover:bg-wine-600/20"
                 >
@@ -209,7 +157,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, addSession }) 
                   <button
                     key={minutes}
                     type="button"
-                    onClick={() => applyMinutes(minutes)}
+                    onClick={() => setMinutes(minutes)}
                     disabled={running}
                     aria-pressed={active}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all disabled:opacity-40 ${
@@ -254,7 +202,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, addSession }) 
               Task to focus on
               <select
                 value={selectedTask}
-                onChange={(event) => setSelectedTask(event.target.value)}
+                onChange={(event) => selectTask(event.target.value)}
                 className="field font-sans text-sm tracking-normal"
               >
                 <option value="">No task — just focus</option>
