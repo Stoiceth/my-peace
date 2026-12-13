@@ -310,15 +310,14 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
                   />
                 )
               })}
-              {profile.accent && (
-                <button
-                  type="button"
-                  onClick={() => onSave({ accent: '' })}
-                  className="rounded-full px-2.5 py-1.5 text-[11px] font-medium text-wine-600 transition-colors hover:bg-white/60 hover:text-wine-900"
-                >
-                  Reset
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => onSave({ accent: '' })}
+                disabled={!profile.accent}
+                className="rounded-full border border-wine-600/20 px-2.5 py-1.5 text-[11px] font-medium text-wine-600 transition-colors hover:bg-white/60 hover:text-wine-900 disabled:cursor-default disabled:opacity-40"
+              >
+                Reset to default
+              </button>
             </div>
           </div>
 
