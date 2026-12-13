@@ -81,7 +81,7 @@ export default function BootScreen({ onDone }) {
       >
         <span className="absolute -left-28 top-[-12%] h-80 w-80 rounded-full bg-wine-500/40 blur-[120px]" />
         <span className="absolute -right-24 bottom-[-14%] h-96 w-96 rounded-full bg-cream-300/15 blur-[130px]" />
-        <span className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ad5c72]/20 blur-[90px]" />
+        <span className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-wine-400/20 blur-[90px]" />
         <span className="boot-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-cream-100/10 to-transparent" />
       </div>
 

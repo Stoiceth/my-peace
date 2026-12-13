@@ -287,7 +287,7 @@ export default function App() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
       >
-        <div className="absolute -left-24 -top-24 h-[20rem] w-[20rem] rounded-full bg-[#ad5c72]/35 blur-[100px] sm:-left-40 sm:-top-48 sm:h-[34rem] sm:w-[34rem] sm:bg-[#ad5c72]/30 sm:blur-[120px]" />
+        <div className="absolute -left-24 -top-24 h-[20rem] w-[20rem] rounded-full bg-wine-400/35 blur-[100px] sm:-left-40 sm:-top-48 sm:h-[34rem] sm:w-[34rem] sm:bg-wine-400/30 sm:blur-[120px]" />
         <div className="absolute -right-20 top-[4%] h-[16rem] w-[16rem] rounded-full bg-cream-300/25 blur-[90px] sm:-right-32 sm:h-[28rem] sm:w-[28rem] sm:bg-cream-300/30 sm:blur-[110px]" />
         <div className="absolute -bottom-32 left-[10%] h-[22rem] w-[22rem] rounded-full bg-wine-500/40 blur-[110px] sm:-bottom-56 sm:h-[34rem] sm:w-[34rem] sm:bg-wine-500/35 sm:blur-[130px]" />
         <div className="absolute bottom-[8%] right-[8%] h-[14rem] w-[14rem] rounded-full bg-cream-200/20 blur-[80px] sm:right-[12%] sm:h-[22rem] sm:w-[22rem] sm:blur-[100px]" />

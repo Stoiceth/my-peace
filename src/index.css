@@ -34,11 +34,13 @@
   body {
     @apply text-wine-900 antialiased;
     min-height: 100vh;
-    background-color: #3a000c;
+    /* Uses the wine palette variables so a custom accent recolors the whole
+       backdrop, not just the controls. */
+    background-color: var(--color-wine-900);
     background-image:
       radial-gradient(
         60rem 42rem at 10% -10%,
-        rgba(141, 43, 71, 0.55),
+        color-mix(in srgb, var(--color-wine-500) 55%, transparent),
         transparent 62%
       ),
       radial-gradient(
@@ -53,10 +55,15 @@
       ),
       radial-gradient(
         44rem 34rem at 22% 88%,
-        rgba(117, 22, 46, 0.8),
+        color-mix(in srgb, var(--color-wine-600) 80%, transparent),
         transparent 66%
       ),
-      linear-gradient(160deg, #3a000c 0%, #550b18 46%, #2b0008 100%);
+      linear-gradient(
+        160deg,
+        var(--color-wine-900) 0%,
+        var(--color-wine-700) 46%,
+        var(--color-wine-950) 100%
+      );
     background-attachment: fixed;
   }
 
