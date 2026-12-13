@@ -52,7 +52,7 @@ export function useFocusSessions() {
     setSessions((prev) => [
       {
         id: makeId(),
-        minutes: Math.round(minutes * 10) / 10,
+        minutes: Math.round(minutes * 100) / 100,
         taskId,
         taskTitle,
         endedAt: new Date().toISOString(),

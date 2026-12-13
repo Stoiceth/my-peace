@@ -133,15 +133,15 @@ export function useFocusTimer({ addSession, tasks }) {
     return () => clearInterval(interval)
   }, [timer.running, timer.endAt, timer.duration, activeTask, addSession])
 
-  const setMinutes = useCallback((minutes) => {
-    const seconds = Math.max(1, Math.min(180, Math.round(minutes))) * 60
+  const setSeconds = useCallback((seconds) => {
+    const value = Math.max(1, Math.min(24 * 60 * 60 - 1, Math.round(seconds)))
     setTimer((prev) =>
       prev.running
         ? prev
         : {
             ...prev,
-            duration: seconds,
-            remaining: seconds,
+            duration: value,
+            remaining: value,
             endAt: null,
             finished: false,
           }
@@ -190,7 +190,7 @@ export function useFocusTimer({ addSession, tasks }) {
     ...timer,
     activeTask,
     progress,
-    setMinutes,
+    setSeconds,
     start,
     pause,
     reset,

@@ -26,9 +26,12 @@ export const TONES = [
 // at = seconds after the phrase starts, freq = Hz, length = seconds
 const NOTES = {
   chime: [
-    { at: 0, freq: 659.25, length: 0.9 },
-    { at: 0.16, freq: 830.61, length: 0.9 },
-    { at: 0.32, freq: 987.77, length: 1.3 },
+    { at: 0, freq: 523.25, length: 1.1 },
+    { at: 0.22, freq: 659.25, length: 1.1 },
+    { at: 0.44, freq: 783.99, length: 1.1 },
+    { at: 0.66, freq: 1046.5, length: 1.6 },
+    { at: 1.5, freq: 783.99, length: 1.2 },
+    { at: 1.72, freq: 1046.5, length: 2 },
   ],
   bell: [
     { at: 0, freq: 880, length: 1.8, gain: 0.8 },
@@ -42,7 +45,50 @@ const NOTES = {
   ],
 }
 
+const CUSTOM_KEY = 'agenda-focus-sound-custom'
+let customAudio = null
+
+export function loadCustomSound() {
+  try {
+    return localStorage.getItem(CUSTOM_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveCustomSound(dataUrl) {
+  try {
+    localStorage.setItem(CUSTOM_KEY, dataUrl)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function clearCustomSound() {
+  try {
+    localStorage.removeItem(CUSTOM_KEY)
+  } catch {
+    // ignore
+  }
+  if (customAudio) {
+    customAudio.pause()
+    customAudio = null
+  }
+}
+
+function playCustom() {
+  const src = loadCustomSound()
+  if (!src) return false
+  if (customAudio) customAudio.pause()
+  customAudio = new Audio(src)
+  customAudio.volume = 0.9
+  customAudio.play().catch(() => {})
+  return true
+}
+
 export function playTone(kind = 'chime') {
+  if (kind === 'custom') return playCustom()
   const ctx = primeAudio()
   if (!ctx) return false
   const notes = NOTES[kind] ?? NOTES.chime
@@ -80,11 +126,11 @@ export function loadSoundPrefs() {
   try {
     const raw = localStorage.getItem(SOUND_KEY)
     const parsed = raw ? JSON.parse(raw) : null
+    const known = TONES.some((tone) => tone.id === parsed?.tone)
+    const custom = parsed?.tone === 'custom' && Boolean(loadCustomSound())
     return {
       enabled: parsed?.enabled !== false,
-      tone: TONES.some((tone) => tone.id === parsed?.tone)
-        ? parsed.tone
-        : 'chime',
+      tone: known ? parsed.tone : custom ? 'custom' : 'chime',
     }
   } catch {
     return { enabled: true, tone: 'chime' }

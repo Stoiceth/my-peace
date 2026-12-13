@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { todayStr } from '../hooks/useTasks'
 import { isSameDay } from '../hooks/useFocusSessions'
 import {
   TONES,
+  clearCustomSound,
+  loadCustomSound,
   loadSoundPrefs,
   playTone,
   primeAudio,
+  saveCustomSound,
   saveSoundPrefs,
 } from '../lib/sound'
 import Hourglass from './Hourglass'
@@ -31,15 +34,20 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
     selectedTask,
     activeTask,
     progress,
-    setMinutes,
+    setSeconds,
     start,
     pause,
     reset,
     selectTask,
   } = timer
-  const [custom, setCustom] = useState('')
+  const [customH, setCustomH] = useState('')
+  const [customM, setCustomM] = useState('')
+  const [customS, setCustomS] = useState('')
   const [error, setError] = useState('')
   const [sound, setSound] = useState(loadSoundPrefs)
+  const [customSound, setCustomSound] = useState(loadCustomSound)
+  const [soundError, setSoundError] = useState('')
+  const soundFileRef = useRef(null)
   const today = todayStr()
 
   function updateSound(patch) {
@@ -48,6 +56,41 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
       saveSoundPrefs(next)
       return next
     })
+  }
+
+  function pickSound(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('audio/')) {
+      setSoundError('That file is not a sound.')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setSoundError('Choose a sound under 2 MB.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? '')
+      if (!saveCustomSound(dataUrl)) {
+        setSoundError('That sound is too large to keep. Try a smaller one.')
+        return
+      }
+      setCustomSound(dataUrl)
+      updateSound({ tone: 'custom' })
+      setSoundError('')
+      playTone('custom')
+    }
+    reader.onerror = () => setSoundError('That sound could not be read.')
+    reader.readAsDataURL(file)
+  }
+
+  function removeSound() {
+    clearCustomSound()
+    setCustomSound('')
+    if (sound.tone === 'custom') updateSound({ tone: 'chime' })
+    setSoundError('')
   }
 
   const openTasks = useMemo(
@@ -64,14 +107,23 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
 
   function submitCustom(event) {
     event.preventDefault()
-    const value = Number(custom)
-    if (!Number.isFinite(value) || value < 1 || value > 180) {
-      setError('Choose between 1 and 180 minutes.')
+    const h = Number(customH) || 0
+    const m = Number(customM) || 0
+    const s = Number(customS) || 0
+    if (h > 23 || m > 59 || s > 59) {
+      setError('Hours 0–23, minutes and seconds 0–59.')
       return
     }
-    setMinutes(value)
+    const total = h * 3600 + m * 60 + s
+    if (total < 1) {
+      setError('Set at least one second.')
+      return
+    }
+    setSeconds(total)
     setError('')
-    setCustom('')
+    setCustomH('')
+    setCustomM('')
+    setCustomS('')
   }
 
   return (
@@ -218,7 +270,33 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
                     {tone.label}
                   </option>
                 ))}
+                {customSound && <option value="custom">My sound</option>}
               </select>
+
+              <input
+                ref={soundFileRef}
+                type="file"
+                accept="audio/*"
+                onChange={pickSound}
+                className="hidden"
+                aria-label="Upload a ringtone"
+              />
+              <button
+                type="button"
+                onClick={() => soundFileRef.current?.click()}
+                className="rounded-full border border-white/60 bg-white/35 px-2.5 py-1.5 font-medium text-wine-700 transition-colors hover:bg-white/60"
+              >
+                {customSound ? 'Replace sound' : 'Upload sound'}
+              </button>
+              {customSound && (
+                <button
+                  type="button"
+                  onClick={removeSound}
+                  className="rounded-full px-2 py-1.5 font-medium text-wine-500 transition-colors hover:bg-red-100/70 hover:text-red-700"
+                >
+                  Remove
+                </button>
+              )}
 
               <button
                 type="button"
@@ -229,6 +307,12 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
                 Test
               </button>
             </div>
+
+            {soundError && (
+              <p role="alert" className="mt-2 text-center text-[11px] font-medium text-red-700">
+                {soundError}
+              </p>
+            )}
           </div>
         </section>
 
@@ -245,7 +329,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
                   <button
                     key={minutes}
                     type="button"
-                    onClick={() => setMinutes(minutes)}
+                    onClick={() => setSeconds(minutes * 60)}
                     disabled={running}
                     aria-pressed={active}
                     className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all disabled:opacity-40 ${
@@ -260,25 +344,39 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
               })}
             </div>
 
-            <form onSubmit={submitCustom} className="mt-3 flex gap-2">
-              <input
-                type="number"
-                min="1"
-                max="180"
-                value={custom}
-                onChange={(event) => setCustom(event.target.value)}
-                placeholder="Custom minutes"
-                aria-label="Custom focus minutes"
-                disabled={running}
-                className="field min-w-0 flex-1 py-2 text-sm disabled:opacity-50"
-              />
-              <button
-                type="submit"
-                disabled={running}
-                className="rounded-full border border-wine-600/25 bg-wine-600/10 px-4 py-2 text-xs font-semibold text-wine-800 transition-colors hover:bg-wine-600/20 disabled:opacity-40"
-              >
-                Set
-              </button>
+            <form onSubmit={submitCustom} className="mt-3">
+              <div className="flex items-end gap-2">
+                {[
+                  { value: customH, set: setCustomH, max: 23, label: 'Hours', short: 'hr' },
+                  { value: customM, set: setCustomM, max: 59, label: 'Minutes', short: 'min' },
+                  { value: customS, set: setCustomS, max: 59, label: 'Seconds', short: 'sec' },
+                ].map((field) => (
+                  <label
+                    key={field.label}
+                    className="flex min-w-0 flex-1 flex-col gap-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-wine-600"
+                  >
+                    {field.short}
+                    <input
+                      type="number"
+                      min="0"
+                      max={field.max}
+                      value={field.value}
+                      onChange={(event) => field.set(event.target.value)}
+                      placeholder="0"
+                      aria-label={`Custom focus ${field.label.toLowerCase()}`}
+                      disabled={running}
+                      className="field w-full px-2 py-2 text-center font-sans text-sm tracking-normal disabled:opacity-50"
+                    />
+                  </label>
+                ))}
+                <button
+                  type="submit"
+                  disabled={running}
+                  className="mb-[1px] rounded-full border border-wine-600/25 bg-wine-600/10 px-4 py-2 text-xs font-semibold text-wine-800 transition-colors hover:bg-wine-600/20 disabled:opacity-40"
+                >
+                  Set
+                </button>
+              </div>
             </form>
             {error && (
               <p role="alert" className="mt-2 text-xs font-medium text-red-700">
