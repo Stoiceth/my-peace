@@ -377,10 +377,17 @@ export default function App() {
           </div>
 
           <section
-            className={`group/tasks glass order-1 rounded-[1.75rem] transition-[width] duration-300 lg:order-2 lg:sticky lg:top-6 lg:overflow-hidden ${
-              railOpen
-                ? 'lg:w-[23rem]'
-                : 'lg:w-[4rem] lg:hover:w-[23rem] lg:focus-within:w-[23rem]'
+            onMouseEnter={() => setRailOpen(true)}
+            onMouseLeave={() => setRailOpen(false)}
+            onFocus={() => setRailOpen(true)}
+            onBlur={(event) => {
+              const next = event.relatedTarget
+              if (next && !event.currentTarget.contains(next)) {
+                setRailOpen(false)
+              }
+            }}
+            className={`glass order-1 rounded-[1.75rem] transition-[width] duration-300 lg:order-2 lg:sticky lg:top-6 lg:overflow-hidden ${
+              railOpen ? 'lg:w-[23rem]' : 'lg:w-[4rem]'
             }`}
           >
             <button
@@ -388,9 +395,7 @@ export default function App() {
               onClick={() => setRailOpen(true)}
               aria-label="Open the all tasks panel"
               className={`${
-                railOpen
-                  ? 'hidden'
-                  : 'hidden lg:flex lg:group-hover/tasks:hidden lg:group-focus-within/tasks:hidden'
+                railOpen ? 'hidden' : 'hidden lg:flex'
               } w-full flex-col items-center gap-3 py-5 text-wine-600 transition-colors hover:bg-white/30`}
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-wine-600/10 text-wine-700">
@@ -458,7 +463,10 @@ export default function App() {
                   {railOpen && (
                     <button
                       type="button"
-                      onClick={() => setRailOpen(false)}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setRailOpen(false)
+                      }}
                       aria-label="Collapse the all tasks panel"
                       className="hidden rounded-full border border-white/70 bg-white/40 p-1.5 text-wine-600 transition-colors hover:bg-white/70 hover:text-wine-900 lg:block"
                     >
