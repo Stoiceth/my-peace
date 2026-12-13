@@ -90,10 +90,12 @@ function hslToHex(h, s, l) {
 export function applyAccent(color) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
+  const meta = document.querySelector('meta[name="theme-color"]')
   if (!color) {
     Object.keys(WINE).forEach((shade) =>
       root.style.removeProperty(`--color-wine-${shade}`)
     )
+    if (meta) meta.setAttribute('content', WINE[900])
     return
   }
   const { h } = hexToHsl(color)
@@ -101,6 +103,7 @@ export function applyAccent(color) {
     const { s, l } = hexToHsl(original)
     root.style.setProperty(`--color-wine-${shade}`, hslToHex(h, s, l))
   })
+  if (meta) meta.setAttribute('content', accentShade(color, 900))
 }
 
 // Preview a shade of the accent without touching the page.

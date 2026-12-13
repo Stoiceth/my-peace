@@ -118,7 +118,8 @@
 
   .scroll-wine {
     scrollbar-width: thin;
-    scrollbar-color: rgba(117, 22, 46, 0.28) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-wine-600) 28%, transparent)
+      transparent;
   }
 
   .scroll-wine::-webkit-scrollbar {
@@ -126,7 +127,7 @@
   }
 
   .scroll-wine::-webkit-scrollbar-thumb {
-    background: rgba(117, 22, 46, 0.22);
+    background: color-mix(in srgb, var(--color-wine-600) 22%, transparent);
     border-radius: 9999px;
   }
 
@@ -192,10 +193,15 @@
     background:
       radial-gradient(
         38rem 28rem at 50% 34%,
-        rgba(117, 22, 46, 0.7),
+        color-mix(in srgb, var(--color-wine-600) 70%, transparent),
         transparent 70%
       ),
-      linear-gradient(165deg, #2b0008 0%, #3a000c 46%, #1d0005 100%);
+      linear-gradient(
+        165deg,
+        var(--color-wine-950) 0%,
+        var(--color-wine-900) 46%,
+        color-mix(in srgb, var(--color-wine-950) 65%, black) 100%
+      );
     transition:
       opacity 700ms cubic-bezier(0.4, 0, 0.2, 1),
       visibility 700ms;
