@@ -225,9 +225,8 @@ export default function SyncPanel({
               </button>
 
               <p className="text-[11px] leading-relaxed text-wine-600">
-                Signing in on a device that has never synced will load your
-                cloud copy. Data you create while signed out stays on that
-                device.
+                The first time a device signs in, anything it already holds is
+                combined with your cloud copy — neither side is thrown away.
               </p>
             </form>
           )}

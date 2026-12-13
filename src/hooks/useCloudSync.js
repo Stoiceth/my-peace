@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getSupabase, isSyncConfigured } from '../lib/supabase'
 import {
   applySnapshot,
+  hasLocalData,
+  mergeSnapshot,
   readSnapshot,
   snapshotHash,
   SYNC_HASH_KEY,
@@ -142,6 +144,22 @@ export default function useCloudSync() {
           const localAt = stampRef.current
             ? new Date(stampRef.current).getTime()
             : 0
+
+          // A device that has never synced may already hold its own
+          // tasks/notes. Combine them with the cloud copy instead of
+          // throwing either side away.
+          if (!stampRef.current && hasLocalData()) {
+            const merged = mergeSnapshot(
+              readSnapshot(),
+              row.data?.values ?? {}
+            )
+            applySnapshot(merged)
+            await pushLocal(userId, { force: true })
+            if (cancelled) return
+            window.location.reload()
+            return
+          }
+
           if (remoteAt > localAt + CLOCK_SLACK_MS) {
             pullRemote(row)
             return

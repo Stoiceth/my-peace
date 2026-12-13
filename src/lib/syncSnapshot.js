@@ -35,3 +35,48 @@ export function applySnapshot(values = {}) {
     }
   })
 }
+
+function parseList(raw) {
+  if (typeof raw !== 'string') return null
+  try {
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function itemKey(item) {
+  if (item && typeof item === 'object' && typeof item.id === 'string') {
+    return `id:${item.id}`
+  }
+  if (item && typeof item === 'object' && typeof item.item?.id === 'string') {
+    return `trash:${item.item.id}`
+  }
+  return `raw:${JSON.stringify(item)}`
+}
+
+// Used the first time a device signs in: keep everything from both sides
+// instead of letting one copy overwrite the other.
+export function mergeSnapshot(localValues = {}, remoteValues = {}) {
+  const merged = { ...remoteValues }
+  SYNC_KEYS.forEach((key) => {
+    const local = parseList(localValues[key])
+    const remote = parseList(remoteValues[key])
+    if (local && remote) {
+      const seen = new Set(remote.map(itemKey))
+      const extras = local.filter((item) => !seen.has(itemKey(item)))
+      merged[key] = JSON.stringify([...remote, ...extras])
+    } else if (!remote && typeof localValues[key] === 'string') {
+      merged[key] = localValues[key]
+    }
+  })
+  return merged
+}
+
+export function hasLocalData(values = readSnapshot()) {
+  return SYNC_KEYS.some((key) => {
+    const value = values[key]
+    return Boolean(value) && value !== '[]' && value !== 'null'
+  })
+}
