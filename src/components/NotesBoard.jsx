@@ -236,7 +236,7 @@ export default function NotesBoard({
               >
                 <span
                   aria-hidden="true"
-                  className="absolute -top-2 left-1/2 h-4 w-16 -translate-x-1/2 rounded-sm bg-white/45 backdrop-blur-sm"
+                  className="pointer-events-none absolute left-1/2 top-1.5 h-4 w-16 -translate-x-1/2 -rotate-1 rounded-sm bg-white/45"
                 />
 
                 <div className="flex items-start justify-between gap-2">
