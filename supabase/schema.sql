@@ -24,3 +24,8 @@ create policy "own snapshot update" on public.peace_snapshots
 drop policy if exists "own snapshot delete" on public.peace_snapshots;
 create policy "own snapshot delete" on public.peace_snapshots
   for delete using (auth.uid() = user_id);
+
+-- Make the table reachable through the Data API even if the project was
+-- created without "Grant API access to new tables automatically".
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.peace_snapshots to authenticated;
