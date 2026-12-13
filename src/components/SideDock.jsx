@@ -1,4 +1,5 @@
 import PixelHead from './PixelHead'
+import { useBotName } from '../lib/profileContext'
 
 function HomeIcon() {
   return (
@@ -124,6 +125,7 @@ function DockButton({ label, onClick, active, children }) {
 }
 
 export default function SideDock({ view, onNavigate, onAssistant, assistantOpen }) {
+  const botName = useBotName()
   return (
     <nav
       aria-label="Main navigation"
@@ -145,7 +147,7 @@ export default function SideDock({ view, onNavigate, onAssistant, assistantOpen 
           className="mx-0.5 h-6 w-px bg-wine-600/15 xl:mx-0 xl:my-0.5 xl:h-px xl:w-6"
         />
         <DockButton
-          label="Chat with Stoiz"
+          label={`Chat with ${botName}`}
           onClick={onAssistant}
           active={assistantOpen}
         >

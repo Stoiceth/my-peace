@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isOverdue, todayStr } from '../hooks/useTasks'
 import { getAssistantReply } from '../lib/agendaAI'
+import { useBotName } from '../lib/profileContext'
 import PixelHead from './PixelHead'
 
 const QUICK_PROMPTS = [
@@ -19,11 +20,11 @@ function nextId() {
   return `msg-${Date.now()}-${counter}`
 }
 
-function welcome(tasks, today, name = '') {
+function welcome(tasks, today, name = '', botName = 'Stoiz') {
   const open = tasks.filter((task) => !task.completed)
   const due = open.filter((task) => task.dueDate === today).length
   const late = open.filter(isOverdue).length
-  const hello = `Hi${name ? `, ${name}` : ''}, I'm Stoiz`
+  const hello = `Hi${name ? `, ${name}` : ''}, I'm ${botName}`
 
   if (!tasks.length) {
     return `${hello} — your agenda keeper. I can read your notes, organize them, and keep your day in view. What can I do for you?`
@@ -53,11 +54,12 @@ export default function AiAssistant({
   onQueuedHandled,
 }) {
   const today = todayStr()
+  const botName = useBotName()
   const firstName = String(appContext.profile?.name ?? '')
     .trim()
     .split(/\s+/)[0] ?? ''
   const [messages, setMessages] = useState(() => [
-    { id: 'welcome', role: 'ai', text: welcome(tasks, today, firstName) },
+    { id: 'welcome', role: 'ai', text: welcome(tasks, today, firstName, botName) },
   ])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
@@ -69,10 +71,16 @@ export default function AiAssistant({
     if (!open) return
     setMessages((prev) =>
       prev.length === 1 && prev[0].id === 'welcome'
-        ? [{ id: 'welcome', role: 'ai', text: welcome(tasks, today, firstName) }]
+        ? [
+            {
+              id: 'welcome',
+              role: 'ai',
+              text: welcome(tasks, today, firstName, botName),
+            },
+          ]
         : prev
     )
-  }, [open, tasks, today, firstName])
+  }, [open, tasks, today, firstName, botName])
 
   useEffect(() => {
     const el = scrollRef.current
@@ -133,7 +141,7 @@ export default function AiAssistant({
 
   return (
     <aside
-      aria-label="Stoiz, the agenda assistant"
+      aria-label={`${botName}, the agenda assistant`}
       aria-hidden={!open}
       inert={!open}
       className={`fixed inset-x-3 bottom-20 top-3 z-50 flex flex-col overflow-hidden rounded-[1.75rem] border border-white/25 bg-wine-950/85 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl transition-all duration-300 md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:w-[23rem] ${
@@ -147,7 +155,7 @@ export default function AiAssistant({
           <PixelHead size={44} talking={typing} />
           <div>
             <p className="font-pixel text-[10px] leading-relaxed text-cream-100">
-              STOIZ
+              {botName.toUpperCase()}
             </p>
             <p className="mt-1 text-[9px] uppercase tracking-[0.22em] text-cream-200/50">
               Agenda keeper · local
@@ -224,8 +232,8 @@ export default function AiAssistant({
             ref={inputRef}
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="Ask Stoiz about your day…"
-            aria-label="Message Stoiz, the agenda assistant"
+            placeholder={`Ask ${botName} about your day…`}
+            aria-label={`Message ${botName}, the agenda assistant`}
             className="min-w-0 flex-1 bg-transparent text-sm text-cream-100 placeholder:text-cream-200/40 focus:outline-none"
           />
           <button

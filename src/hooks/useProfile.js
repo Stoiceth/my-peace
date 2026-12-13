@@ -12,6 +12,12 @@ function loadProfile() {
       name: typeof parsed.name === 'string' ? parsed.name : '',
       about: typeof parsed.about === 'string' ? parsed.about : '',
       image: typeof parsed.image === 'string' ? parsed.image : '',
+      accent: typeof parsed.accent === 'string' ? parsed.accent : '',
+      botName: typeof parsed.botName === 'string' ? parsed.botName : '',
+      head:
+        parsed.head && typeof parsed.head === 'object' && !Array.isArray(parsed.head)
+          ? parsed.head
+          : {},
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null,
     }
   } catch {
@@ -25,7 +31,14 @@ export function useProfile() {
 
   useEffect(() => {
     try {
-      const empty = !profile.name && !profile.about && !profile.image
+      const head = profile.head ?? {}
+      const empty =
+        !profile.name &&
+        !profile.about &&
+        !profile.image &&
+        !profile.accent &&
+        !profile.botName &&
+        !Object.keys(head).length
       if (empty) {
         localStorage.removeItem(STORAGE_KEY)
       } else {

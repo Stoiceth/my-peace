@@ -1,38 +1,70 @@
-const HAIR = '#1c1319'
-const HAIR_TOP = '#2b1f27'
-const HAIR_SIDE = '#140d12'
-const SKIN = '#d9a97d'
-const SKIN_SHADOW = '#c08a5f'
+import { useHead } from '../lib/profileContext'
+
 const EYE = '#d8dbde'
 const PUPIL = '#3b3b3f'
 const MOUTH = '#8d5a3c'
 
-function Face() {
+function Face({ hair, skin, style }) {
+  const cap = style === 'buzz' ? 0.3125 : 0.375
   return (
     <g transform="matrix(44,22,0,48,16,34)">
-      <rect width="1" height="1" fill={SKIN} />
+      <rect width="1" height="1" fill={skin.skin} />
       {/* Hair cap and fringe */}
-      <rect width="1" height="0.375" fill={HAIR} />
-      <rect x="0" y="0.375" width="0.1875" height="0.125" fill={HAIR} />
-      <rect x="0.8125" y="0.375" width="0.1875" height="0.125" fill={HAIR} />
-      <rect x="0" y="0.5" width="0.125" height="0.125" fill={HAIR} />
-      <rect x="0.875" y="0.5" width="0.125" height="0.125" fill={HAIR} />
-      <rect x="0" y="0.625" width="0.0625" height="0.0625" fill={HAIR} />
-      <rect x="0.9375" y="0.625" width="0.0625" height="0.0625" fill={HAIR} />
+      <rect width="1" height={cap} fill={hair.base} />
+      <rect x="0" y={cap} width="0.1875" height="0.125" fill={hair.base} />
+      <rect x="0.8125" y={cap} width="0.1875" height="0.125" fill={hair.base} />
+      <rect x="0" y="0.5" width="0.125" height="0.125" fill={hair.base} />
+      <rect x="0.875" y="0.5" width="0.125" height="0.125" fill={hair.base} />
+      {style !== 'buzz' && (
+        <>
+          <rect x="0" y="0.625" width="0.0625" height="0.0625" fill={hair.base} />
+          <rect x="0.9375" y="0.625" width="0.0625" height="0.0625" fill={hair.base} />
+        </>
+      )}
+
+      {style === 'bob' && (
+        <>
+          <rect x="0" y="0.625" width="0.1875" height="0.25" fill={hair.base} />
+          <rect x="0.8125" y="0.625" width="0.1875" height="0.25" fill={hair.base} />
+          <rect x="0.0625" y="0.4375" width="0.125" height="0.0625" fill={hair.top} opacity="0.9" />
+        </>
+      )}
+
+      {style === 'long' && (
+        <>
+          <rect x="0" y="0.625" width="0.125" height="0.3125" fill={hair.base} />
+          <rect x="0.875" y="0.625" width="0.125" height="0.3125" fill={hair.base} />
+          <rect x="0.125" y="0.625" width="0.0625" height="0.25" fill={hair.side} />
+          <rect x="0.8125" y="0.625" width="0.0625" height="0.25" fill={hair.side} />
+        </>
+      )}
+
+      {style === 'curly' && (
+        <>
+          <rect x="0.1875" y="0.375" width="0.0625" height="0.0625" fill={hair.top} />
+          <rect x="0.3125" y="0.3125" width="0.0625" height="0.0625" fill={hair.top} />
+          <rect x="0.4375" y="0.375" width="0.0625" height="0.0625" fill={hair.top} />
+          <rect x="0.5625" y="0.3125" width="0.0625" height="0.0625" fill={hair.top} />
+          <rect x="0.6875" y="0.375" width="0.0625" height="0.0625" fill={hair.top} />
+          <rect x="0.0625" y="0.5625" width="0.0625" height="0.0625" fill={hair.base} />
+          <rect x="0.875" y="0.5625" width="0.0625" height="0.0625" fill={hair.base} />
+        </>
+      )}
+
       {/* Hair shine */}
-      <rect x="0.125" y="0.0625" width="0.1875" height="0.0625" fill={HAIR_TOP} opacity="0.85" />
-      <rect x="0.6875" y="0.125" width="0.125" height="0.0625" fill={HAIR_TOP} opacity="0.6" />
+      <rect x="0.125" y="0.0625" width="0.1875" height="0.0625" fill={hair.top} opacity="0.85" />
+      <rect x="0.6875" y="0.125" width="0.125" height="0.0625" fill={hair.top} opacity="0.6" />
       {/* Eyes */}
       <rect x="0.1875" y="0.5625" width="0.1875" height="0.1875" fill={EYE} />
       <rect x="0.625" y="0.5625" width="0.1875" height="0.1875" fill={EYE} />
       <rect x="0.25" y="0.625" width="0.0625" height="0.0625" fill={PUPIL} />
       <rect x="0.6875" y="0.625" width="0.0625" height="0.0625" fill={PUPIL} />
       {/* Nose + mouth */}
-      <rect x="0.46875" y="0.75" width="0.0625" height="0.0625" fill={SKIN_SHADOW} />
+      <rect x="0.46875" y="0.75" width="0.0625" height="0.0625" fill={skin.shadow} />
       <rect x="0.375" y="0.875" width="0.25" height="0.0625" fill={MOUTH} opacity="0.8" />
       {/* Cheek light */}
-      <rect x="0.0625" y="0.5625" width="0.0625" height="0.25" fill="#e6bd92" opacity="0.45" />
-      <rect x="0.875" y="0.625" width="0.0625" height="0.25" fill={SKIN_SHADOW} opacity="0.35" />
+      <rect x="0.0625" y="0.5625" width="0.0625" height="0.25" fill={skin.light} opacity="0.45" />
+      <rect x="0.875" y="0.625" width="0.0625" height="0.25" fill={skin.shadow} opacity="0.35" />
     </g>
   )
 }
@@ -42,7 +74,15 @@ export default function PixelHead({
   talking = false,
   className = '',
   bare = false,
+  style: styleProp,
+  hair: hairProp,
+  skin: skinProp,
 }) {
+  const head = useHead()
+  const style = styleProp ?? head.style
+  const hair = hairProp ?? head.hair
+  const skin = skinProp ?? head.skin
+
   return (
     <span
       aria-hidden="true"
@@ -63,19 +103,31 @@ export default function PixelHead({
       >
         {/* Top face */}
         <g transform="matrix(44,22,44,-22,16,34)">
-          <rect width="1" height="1" fill={HAIR_TOP} />
-          <rect x="0.125" y="0.0625" width="0.375" height="0.125" fill="#3b2a34" opacity="0.8" />
-          <rect x="0.625" y="0.25" width="0.25" height="0.125" fill="#241a21" opacity="0.8" />
+          <rect width="1" height="1" fill={hair.top} />
+          <rect x="0.125" y="0.0625" width="0.375" height="0.125" fill={hair.base} opacity="0.8" />
+          <rect x="0.625" y="0.25" width="0.25" height="0.125" fill={hair.side} opacity="0.8" />
+          {style === 'bun' && (
+            <>
+              <rect x="0.3125" y="0.25" width="0.375" height="0.375" fill={hair.base} />
+              <rect x="0.375" y="0.3125" width="0.125" height="0.125" fill={hair.top} />
+            </>
+          )}
         </g>
 
         {/* Right face */}
         <g transform="matrix(44,-22,0,48,60,56)">
-          <rect width="1" height="1" fill={HAIR_SIDE} />
-          <rect x="0.0625" y="0.125" width="0.0625" height="0.5" fill="#241a21" opacity="0.9" />
+          <rect width="1" height="1" fill={hair.side} />
+          {style === 'long' ? (
+            <rect x="0" y="0.125" width="0.25" height="0.875" fill={hair.base} opacity="0.9" />
+          ) : style === 'bob' ? (
+            <rect x="0.0625" y="0.125" width="0.125" height="0.625" fill={hair.base} opacity="0.9" />
+          ) : (
+            <rect x="0.0625" y="0.125" width="0.0625" height="0.5" fill={hair.base} opacity="0.9" />
+          )}
         </g>
 
         {/* Front (left) face */}
-        <Face />
+        <Face hair={hair} skin={skin} style={style} />
 
         {/* Edges */}
         <polygon

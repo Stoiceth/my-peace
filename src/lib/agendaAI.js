@@ -66,8 +66,8 @@ const TEXT = {
       `Hi${name ? `, ${name}` : ''}. You have ${bits}. What can I do for you?`,
     howAreYou: ({ bits }) =>
       `I'm well — quiet, caffeinated, and keeping watch.${bits ? ` ${bits}` : ''} What's on your mind?`,
-    whoAmI:
-      "I'm Stoiz, your agenda keeper. I live inside My Peace, so I can read your tasks, notes, quotes, focus time and your profile — and I only use them to help you.",
+    whoAmI: ({ name }) =>
+      `I'm ${name}, your agenda keeper. I live inside My Peace, so I can read your tasks, notes, quotes, focus time and your profile — and I only use them to help you.`,
     profileEmpty:
       "I don't know much about you yet. Open Your profile and tell me your name and a little about you.",
     profileAbout: ({ name, about }) =>
@@ -198,8 +198,8 @@ const TEXT = {
       `Kumusta${name ? `, ${name}` : ''}. May ${bits} ka. Ano ang maitutulong ko?`,
     howAreYou: ({ bits }) =>
       `Mabuti naman — tahimik at nagbabantay.${bits ? ` ${bits}` : ''} Ano ang nasa isip mo?`,
-    whoAmI:
-      'Ako si Stoiz, ang tagapag-alaga ng agenda mo. Nakatira ako sa My Peace, kaya nababasa ko ang mga gawain, nota, quotes, focus time at profile mo — para lang matulungan ka.',
+    whoAmI: ({ name }) =>
+      `Ako si ${name}, ang tagapag-alaga ng agenda mo. Nakatira ako sa My Peace, kaya nababasa ko ang mga gawain, nota, quotes, focus time at profile mo — para lang matulungan ka.`,
     profileEmpty:
       'Wala pa akong masyadong alam tungkol sa iyo. Buksan ang Your profile at sabihin ang pangalan mo at kaunti tungkol sa iyo.',
     profileAbout: ({ name, about }) =>
@@ -329,8 +329,8 @@ const TEXT = {
       `Kumusta${name ? `, ${name}` : ''}. Naa kay ${bits}. Unsa akong matabang?`,
     howAreYou: ({ bits }) =>
       `Maayo ra — hilom ug nagbantay.${bits ? ` ${bits}` : ''} Unsa ang naa sa imong hunahuna?`,
-    whoAmI:
-      'Ako si Stoiz, ang tagapag-alaga sa imong agenda. Naa ko sa My Peace, busa mabasa nako ang imong buluhaton, nota, quotes, focus time ug profile — para lang matabangan ka.',
+    whoAmI: ({ name }) =>
+      `Ako si ${name}, ang tagapag-alaga sa imong agenda. Naa ko sa My Peace, busa mabasa nako ang imong buluhaton, nota, quotes, focus time ug profile — para lang matabangan ka.`,
     profileEmpty:
       'Wala pa koy daghan nahibaw-an bahin nimo. Ablihi ang Your profile ug isulti ang imong ngalan ug gamay bahin nimo.',
     profileAbout: ({ name, about }) =>
@@ -688,6 +688,7 @@ export function getAssistantReply(
   const T = TEXT[lang]
   const profileName = String(context.profile?.name ?? '').trim()
   const profileAbout = String(context.profile?.about ?? '').trim()
+  const botName = String(context.profile?.botName ?? '').trim() || 'Stoiz'
   const firstName = profileName.split(/\s+/)[0] ?? ''
   const open = tasks.filter((task) => !task.completed)
   const done = tasks.filter((task) => task.completed)
@@ -951,9 +952,12 @@ export function getAssistantReply(
   if (
     /\b(who are you|what are you|your name|who is stoiz|sino ka|ano ka|kinsa ka|unsa ka)\b/i.test(
       lower
-    )
+    ) ||
+    (botName !== 'Stoiz' &&
+      lower.includes(botName.toLowerCase()) &&
+      /\b(who|what)\b/i.test(lower))
   ) {
-    return { message: T.whoAmI }
+    return { message: T.whoAmI({ name: botName }) }
   }
 
   // The profile: name, about you, and setting a name by chat.
@@ -1016,7 +1020,7 @@ export function getAssistantReply(
   ) {
     const pick = quotePool.length
       ? quotePool[Math.floor(Math.random() * quotePool.length)]
-      : { text: FALLBACK_QUOTES[lang], author: 'Stoiz' }
+      : { text: FALLBACK_QUOTES[lang], author: botName }
     return {
       message: T.motivate({ text: pick.text, author: pick.author }),
     }

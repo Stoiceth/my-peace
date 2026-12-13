@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { parseDateKey, todayStr, toDateKey } from '../hooks/useTasks'
 import { groupByDate, parseNoteToTasks } from '../lib/noteParser'
 import NoteView from './NoteView'
+import { useBotName } from '../lib/profileContext'
 
 const TONES = {
   cream: {
@@ -59,6 +60,7 @@ export default function NotesBoard({
   onNavigate,
 }) {
   const [title, setTitle] = useState('')
+  const botName = useBotName()
   const [body, setBody] = useState('')
   const [color, setColor] = useState('cream')
   const [zoomId, setZoomId] = useState(null)
@@ -109,7 +111,7 @@ export default function NotesBoard({
             The board
           </h1>
           <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-            Loose thoughts, lists, and little reminders. Stoiz can read them, and
+            Loose thoughts, lists, and little reminders. {botName} can read them, and
             one tap turns a note into agenda tasks.
           </p>
         </div>
@@ -206,7 +208,7 @@ export default function NotesBoard({
             The board is empty.
           </p>
           <p className="mt-2 text-sm text-cream-200/70">
-            Write the first note above — Stoiz will be able to read it.
+            Write the first note above — {botName} will be able to read it.
           </p>
         </div>
       ) : (

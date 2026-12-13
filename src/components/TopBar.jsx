@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import PixelHead from './PixelHead'
+import { useBotName } from '../lib/profileContext'
 
 export default function TopBar({
   onHome,
@@ -10,6 +11,7 @@ export default function TopBar({
   syncStatus = 'off',
   onSync,
 }) {
+  const botName = useBotName()
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -81,9 +83,9 @@ export default function TopBar({
         <button
           type="button"
           onClick={onToggleStoiz}
-          aria-label={stoizHidden ? 'Show Stoiz' : 'Hide Stoiz'}
+          aria-label={`${stoizHidden ? 'Show' : 'Hide'} ${botName}`}
           aria-pressed={stoizHidden}
-          title={stoizHidden ? 'Show Stoiz' : 'Hide Stoiz'}
+          title={`${stoizHidden ? 'Show' : 'Hide'} ${botName}`}
           className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cream-200/60 sm:h-10 sm:w-10 ${
             stoizHidden
               ? 'border-cream-200/25 bg-cream-100/20 text-cream-100 hover:bg-cream-100/30'

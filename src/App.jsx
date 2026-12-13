@@ -29,6 +29,8 @@ import KeepPanel from './components/KeepPanel'
 import SyncPanel from './components/SyncPanel'
 import Profile from './components/Profile'
 import useCloudSync from './hooks/useCloudSync'
+import { ProfileContext } from './lib/profileContext'
+import { applyAccent } from './lib/accent'
 
 const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus', 'profile']
 
@@ -146,6 +148,10 @@ export default function App() {
   } = useProfile()
   const sync = useCloudSync()
   const [syncOpen, setSyncOpen] = useState(false)
+
+  useEffect(() => {
+    applyAccent(profile.accent)
+  }, [profile.accent])
 
   useEffect(() => {
     function onHashChange() {
@@ -274,7 +280,8 @@ export default function App() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden text-wine-900">
+    <ProfileContext.Provider value={profile}>
+      <div className="relative min-h-screen overflow-x-hidden text-wine-900">
       {/* Soft colour blooms behind the glass */}
       <div
         aria-hidden="true"
@@ -693,6 +700,7 @@ export default function App() {
       />
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
-    </div>
+      </div>
+    </ProfileContext.Provider>
   )
 }

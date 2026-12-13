@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import PixelHead from './PixelHead'
+import { useBotName } from '../lib/profileContext'
 
 const IDLE_COLLAPSE_MS = 3000
 
 export default function FloatingStoiz({ onOpen, hidden = false }) {
+  const botName = useBotName()
   const [input, setInput] = useState('')
   const [expanded, setExpanded] = useState(false)
   const inputRef = useRef(null)
@@ -64,7 +66,7 @@ export default function FloatingStoiz({ onOpen, hidden = false }) {
       <button
         type="button"
         onClick={() => onOpen('')}
-        aria-label="Chat with Stoiz"
+        aria-label={`Chat with ${botName}`}
         className="group relative mb-1 flex w-full justify-end pr-7 focus:outline-none"
       >
         <span
@@ -101,7 +103,7 @@ export default function FloatingStoiz({ onOpen, hidden = false }) {
           }`}
         >
           <span className="h-1.5 w-1.5 rounded-full bg-wine-500 shadow-[0_0_0_3px_rgba(117,22,46,0.12)]" />
-          Ask Stoiz
+          Ask {botName}
         </span>
 
         <div
@@ -119,13 +121,13 @@ export default function FloatingStoiz({ onOpen, hidden = false }) {
               clearTimeout(timerRef.current)
             }}
             tabIndex={expanded ? 0 : -1}
-            placeholder="Ask Stoiz anything…"
-            aria-label="Ask Stoiz, your agenda keeper"
+            placeholder={`Ask ${botName} anything…`}
+            aria-label={`Ask ${botName}, your agenda keeper`}
             className="min-w-0 flex-1 bg-transparent text-[13px] text-wine-900 placeholder:text-wine-500/70 focus:outline-none"
           />
           <button
             type="submit"
-            aria-label="Send to Stoiz"
+            aria-label={`Send to ${botName}`}
             disabled={!input.trim()}
             className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-wine-600 to-wine-800 text-cream-100 shadow-[0_10px_18px_-10px_rgba(58,0,12,0.9)] transition-all hover:-translate-y-0.5 disabled:opacity-50"
           >
@@ -146,7 +148,7 @@ export default function FloatingStoiz({ onOpen, hidden = false }) {
             type="button"
             onClick={() => expand(true)}
             onFocus={() => expand(true)}
-            aria-label="Open the Stoiz input"
+            aria-label={`Open the ${botName} input`}
             className="absolute inset-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50"
           />
         )}
