@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react'
 import { todayStr } from '../hooks/useTasks'
 import { isSameDay } from '../hooks/useFocusSessions'
+import {
+  TONES,
+  loadSoundPrefs,
+  playTone,
+  primeAudio,
+  saveSoundPrefs,
+} from '../lib/sound'
 import Hourglass from './Hourglass'
 
 const PRESETS = [5, 15, 25, 45, 60]
@@ -32,7 +39,16 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
   } = timer
   const [custom, setCustom] = useState('')
   const [error, setError] = useState('')
+  const [sound, setSound] = useState(loadSoundPrefs)
   const today = todayStr()
+
+  function updateSound(patch) {
+    setSound((prev) => {
+      const next = { ...prev, ...patch }
+      saveSoundPrefs(next)
+      return next
+    })
+  }
 
   const openTasks = useMemo(
     () => tasks.filter((task) => !task.completed),
@@ -140,6 +156,78 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
                   Mark done
                 </button>
               )}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !sound.enabled
+                  updateSound({ enabled: next })
+                  if (next) playTone(sound.tone)
+                }}
+                aria-pressed={sound.enabled}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/60 bg-white/35 px-3 py-1.5 font-medium text-wine-700 transition-colors hover:bg-white/60"
+              >
+                {sound.enabled ? (
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M2.5 6v4h2.5l3.5 3V3L5 6H2.5z"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M11 5.5a3.5 3.5 0 010 5M12.8 3.8a6 6 0 010 8.4"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M2.5 6v4h2.5l3.5 3V3L5 6H2.5z"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M11 6l3 4M14 6l-3 4"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                )}
+                {sound.enabled ? 'Sound on' : 'Muted'}
+              </button>
+
+              <select
+                value={sound.tone}
+                onChange={(event) => {
+                  updateSound({ tone: event.target.value })
+                  if (sound.enabled) playTone(event.target.value)
+                }}
+                disabled={!sound.enabled}
+                aria-label="Alarm sound"
+                className="rounded-full border border-white/60 bg-white/35 px-2.5 py-1.5 font-medium text-wine-700 transition-colors hover:bg-white/60 disabled:opacity-40"
+              >
+                {TONES.map((tone) => (
+                  <option key={tone.id} value={tone.id}>
+                    {tone.label}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => playTone(sound.tone)}
+                disabled={!sound.enabled}
+                className="rounded-full px-2.5 py-1.5 font-medium text-wine-600 transition-colors hover:bg-white/60 hover:text-wine-900 disabled:opacity-40"
+              >
+                Test
+              </button>
             </div>
           </div>
         </section>

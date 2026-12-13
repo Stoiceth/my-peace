@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { primeAudio, ringForTimer } from '../lib/sound'
 
 // The timer lives outside the Focus view so it keeps running while you visit
 // other sections. It is stored with an absolute end time, so reloading the app
@@ -116,6 +117,7 @@ export function useFocusTimer({ addSession, tasks }) {
         taskId: activeTask?.id ?? null,
         taskTitle: activeTask?.title ?? '',
       })
+      ringForTimer()
       setTimer((prev) => ({
         ...prev,
         running: false,
@@ -147,6 +149,7 @@ export function useFocusTimer({ addSession, tasks }) {
   }, [])
 
   const start = useCallback(() => {
+    primeAudio()
     setTimer((prev) => {
       const seconds = prev.remaining <= 0 ? prev.duration : prev.remaining
       if (seconds <= 0) return prev
