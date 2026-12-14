@@ -96,12 +96,32 @@ function PersonIcon() {
   )
 }
 
+function ChartIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M3 17V3M3 17h14"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6.5 13.5v-3M10 13.5V7M13.5 13.5v-5"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 const NAV = [
   { id: 'home', label: 'Home', icon: HomeIcon },
   { id: 'agenda', label: 'Agenda', icon: GridIcon },
   { id: 'notes', label: 'Notes', icon: NotesIcon },
   { id: 'motivation', label: 'Motivation', icon: HeartIcon },
   { id: 'focus', label: 'Focus timer', icon: HourglassIcon },
+  { id: 'insights', label: 'Insights', icon: ChartIcon },
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
 
@@ -131,7 +151,7 @@ export default function SideDock({ view, onNavigate, onAssistant, assistantOpen 
       aria-label="Main navigation"
       className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2"
     >
-      <div className="glass flex flex-row items-center gap-0.5 rounded-full p-1.5 sm:gap-1 xl:flex-col">
+      <div className="glass flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col">
         {NAV.map(({ id, label, icon: Icon }) => (
           <DockButton
             key={id}

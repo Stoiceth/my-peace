@@ -28,12 +28,13 @@ import FocusTimer from './components/FocusTimer'
 import KeepPanel from './components/KeepPanel'
 import SyncPanel from './components/SyncPanel'
 import Profile from './components/Profile'
+import Analytics from './components/Analytics'
 import useCloudSync from './hooks/useCloudSync'
 import { useFocusTimer } from './hooks/useFocusTimer'
 import { ProfileContext } from './lib/profileContext'
 import { applyAccent } from './lib/accent'
 
-const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus', 'profile']
+const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus', 'insights', 'profile']
 
 function viewFromHash() {
   if (typeof window === 'undefined') return 'home'
@@ -607,6 +608,16 @@ export default function App() {
             toggleTask={toggleTask}
             sessions={sessions}
             timer={focusTimer}
+          />
+        )}
+
+        {view === 'insights' && (
+          <Analytics
+            tasks={allTasks}
+            sessions={sessions}
+            notes={notes}
+            images={images}
+            quotes={quotes}
           />
         )}
 
