@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 const FLOAT_CLASSES = ['animate-float-a', 'animate-float-b', 'animate-float-c']
 
@@ -211,13 +212,14 @@ export default function Motivation({
         )}
       </section>
 
-      {active && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Photo"
-        >
+      {active &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Photo"
+          >
           <button
             type="button"
             aria-label="Close photo"
@@ -273,8 +275,9 @@ export default function Motivation({
               </div>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   )
 }

@@ -76,8 +76,6 @@ export default function TaskForm({
   return (
     <form
       onSubmit={submit}
-      onMouseEnter={() => setExpanded(true)}
-      onFocus={() => setExpanded(true)}
       className="glass rounded-[1.75rem] px-4 py-3 sm:px-5 sm:py-4"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -117,7 +115,10 @@ export default function TaskForm({
         <input
           type="text"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value)
+            if (e.target.value.trim()) setExpanded(true)
+          }}
           placeholder="What needs to be done?"
           className="field w-full flex-1 py-2.5"
           autoFocus={Boolean(initial)}

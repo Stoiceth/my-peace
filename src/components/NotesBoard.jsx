@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { parseDateKey, todayStr, toDateKey } from '../hooks/useTasks'
 import { groupByDate, parseNoteToTasks } from '../lib/noteParser'
 import NoteView from './NoteView'
@@ -405,32 +406,35 @@ export default function NotesBoard({
         </div>
       )}
 
-      {zoomNote && (
-        <NoteView
-          key={zoomNote.id}
-          note={zoomNote}
-          onClose={() => setZoomId(null)}
-          onSave={updateNote}
-          onDelete={deleteNote}
-          onArchive={(id) => {
-            archiveNote(id)
-            setZoomId(null)
-          }}
-          onPin={togglePin}
-          onOrganize={(note) => {
-            setZoomId(null)
-            setOrganizingId(note.id)
-          }}
-        />
-      )}
+      {zoomNote &&
+        createPortal(
+          <NoteView
+            key={zoomNote.id}
+            note={zoomNote}
+            onClose={() => setZoomId(null)}
+            onSave={updateNote}
+            onDelete={deleteNote}
+            onArchive={(id) => {
+              archiveNote(id)
+              setZoomId(null)
+            }}
+            onPin={togglePin}
+            onOrganize={(note) => {
+              setZoomId(null)
+              setOrganizingId(note.id)
+            }}
+          />,
+          document.body
+        )}
 
-      {organizing && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Organize note into agenda"
-        >
+      {organizing &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Organize note into agenda"
+          >
           <button
             type="button"
             aria-label="Close"
@@ -500,8 +504,9 @@ export default function NotesBoard({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   )
 }
