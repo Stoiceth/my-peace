@@ -141,8 +141,8 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
         </p>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.05fr_1fr]">
-        <section className="glass rounded-[1.75rem] p-5 sm:p-7">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <section className="glass min-w-0 rounded-[1.75rem] p-5 sm:p-7">
           <div className="flex flex-col items-center">
             <div className="relative">
               <div
@@ -316,7 +316,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
           </div>
         </section>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section className="glass rounded-[1.75rem] p-5">
             <h2 className="font-serif text-xl font-semibold leading-none text-wine-900">
               Set your session
@@ -389,7 +389,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
               <select
                 value={selectedTask}
                 onChange={(event) => selectTask(event.target.value)}
-                className="field font-sans text-sm tracking-normal"
+                className="field max-w-full font-sans text-sm tracking-normal"
               >
                 <option value="">No task — just focus</option>
                 {openTasks.map((task) => (
