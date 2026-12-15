@@ -9,6 +9,7 @@ export default function DayView({
   tasks,
   onClose,
   onToggle,
+  onMiss,
   onDelete,
   onUpdate,
   onAdd,
@@ -184,6 +185,7 @@ export default function DayView({
                       <TaskItem
                         task={task}
                         onToggle={onToggle}
+                        onMiss={onMiss}
                         onDelete={onDelete}
                         onEdit={(taskItem) => setEditingId(taskItem.id)}
                       />

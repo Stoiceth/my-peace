@@ -32,9 +32,10 @@ function formatDue(dueDate) {
   })
 }
 
-export default function TaskItem({ task, onToggle, onDelete, onEdit, onArchive }) {
+export default function TaskItem({ task, onToggle, onMiss, onDelete, onEdit, onArchive }) {
   const overdue = isOverdue(task)
   const isToday = task.dueDate === todayStr()
+  const missed = Boolean(task.missed)
 
   return (
     <li
@@ -49,25 +50,40 @@ export default function TaskItem({ task, onToggle, onDelete, onEdit, onArchive }
       <button
         type="button"
         onClick={() => onToggle(task.id)}
-        aria-label={task.completed ? 'Mark as not done' : 'Mark as done'}
+        aria-label={
+          missed ? 'Mark as not missed' : task.completed ? 'Mark as not done' : 'Mark as done'
+        }
         className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-          task.completed
-            ? 'border-wine-700 bg-wine-700 text-cream-100'
-            : overdue
-              ? 'border-red-300 hover:border-red-500'
-              : 'border-wine-300 hover:border-wine-600'
+          missed
+            ? 'border-dashed border-wine-400 bg-white/40 text-wine-500 hover:border-wine-600 hover:text-wine-700'
+            : task.completed
+              ? 'border-wine-700 bg-wine-700 text-cream-100'
+              : overdue
+                ? 'border-red-300 hover:border-red-500'
+                : 'border-wine-300 hover:border-wine-600'
         }`}
       >
-        {task.completed && (
+        {missed ? (
           <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
             <path
-              d="M2 6.5L4.5 9L10 3.5"
+              d="M3 3l6 6M9 3l-6 6"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.8"
               strokeLinecap="round"
-              strokeLinejoin="round"
             />
           </svg>
+        ) : (
+          task.completed && (
+            <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
+              <path
+                d="M2 6.5L4.5 9L10 3.5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )
         )}
       </button>
 
@@ -123,6 +139,44 @@ export default function TaskItem({ task, onToggle, onDelete, onEdit, onArchive }
               )}
               {overdue ? 'Overdue' : formatDue(task.dueDate)}
             </span>
+          )}
+
+          {overdue && onMiss && (
+            <button
+              type="button"
+              onClick={() => onMiss(task.id)}
+              title="Mark as missed"
+              className="inline-flex items-center gap-1 rounded-md border border-dashed border-wine-300/80 bg-white/40 px-1.5 py-0.5 font-medium text-wine-600 transition-colors hover:bg-white/70 hover:text-wine-900"
+            >
+              <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M3 3l6 6M9 3l-6 6"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+              Miss
+            </button>
+          )}
+
+          {missed && (
+            <button
+              type="button"
+              onClick={() => onToggle(task.id)}
+              title="Mark as not missed"
+              className="inline-flex items-center gap-1 rounded-md border border-wine-300/50 bg-wine-100/60 px-1.5 py-0.5 font-medium text-wine-600 transition-colors hover:bg-wine-100"
+            >
+              <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
+                <path
+                  d="M3 3l6 6M9 3l-6 6"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+              Missed
+            </button>
           )}
 
           {task.priority !== 'none' && (

@@ -123,12 +123,20 @@ export function useTasks() {
       // Completing a recurring task keeps the finished occurrence as history
       // and adds a fresh copy on the next due date.
       if (!task.completed && task.recurrence !== 'none') {
-        const done = { ...task, completed: true, completedAt: new Date().toISOString() }
+        const done = {
+          ...task,
+          completed: true,
+          completedAt: new Date().toISOString(),
+          missed: false,
+          missedAt: null,
+        }
         const next = {
           ...task,
           id: makeId(),
           completed: false,
           completedAt: null,
+          missed: false,
+          missedAt: null,
           createdAt: new Date().toISOString(),
           dueDate: nextDueDate(task.dueDate, task.recurrence),
         }
@@ -141,9 +149,42 @@ export function useTasks() {
               ...t,
               completed: !t.completed,
               completedAt: !t.completed ? new Date().toISOString() : null,
+              missed: false,
+              missedAt: null,
             }
           : t
       )
+    })
+  }, [])
+
+  // Close an overdue task without pretending it was finished: it stays in
+  // history crossed out, and unchecking it brings it back.
+  const markMissed = useCallback((id) => {
+    setTasks((prev) => {
+      const task = prev.find((t) => t.id === id)
+      if (!task || task.completed) return prev
+      const now = new Date().toISOString()
+      const missed = {
+        ...task,
+        completed: true,
+        missed: true,
+        completedAt: now,
+        missedAt: now,
+      }
+      if (task.recurrence !== 'none') {
+        const next = {
+          ...task,
+          id: makeId(),
+          completed: false,
+          completedAt: null,
+          missed: false,
+          missedAt: null,
+          createdAt: now,
+          dueDate: nextDueDate(task.dueDate, task.recurrence),
+        }
+        return [...prev.map((t) => (t.id === id ? missed : t)), next]
+      }
+      return prev.map((t) => (t.id === id ? missed : t))
     })
   }, [])
 
@@ -175,6 +216,7 @@ export function useTasks() {
     addTask,
     updateTask,
     toggleTask,
+    markMissed,
     deleteTask,
     restoreTask,
     setTaskArchived,

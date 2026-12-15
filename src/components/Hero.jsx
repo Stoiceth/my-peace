@@ -224,23 +224,36 @@ export default function Hero({
                   onClick={() => onToggle(task.id)}
                   aria-label={`Mark ${task.title} as not done`}
                   title="Mark as not done"
-                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 border-wine-700 bg-wine-700 text-cream-100 transition-colors hover:border-wine-900 hover:bg-wine-900"
+                  className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                    task.missed
+                      ? 'border-dashed border-wine-400 bg-white/40 text-wine-500 hover:border-wine-600 hover:text-wine-700'
+                      : 'border-wine-700 bg-wine-700 text-cream-100 hover:border-wine-900 hover:bg-wine-900'
+                  }`}
                 >
                   <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
-                    <path
-                      d="M2 6.5L4.5 9L10 3.5"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
+                    {task.missed ? (
+                      <path
+                        d="M3 3l6 6M9 3l-6 6"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    ) : (
+                      <path
+                        d="M2 6.5L4.5 9L10 3.5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    )}
                   </svg>
                 </button>
                 <span className="min-w-0 flex-1 truncate text-sm text-wine-400 line-through">
                   {task.title}
                 </span>
                 <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-wine-400">
-                  Done
+                  {task.missed ? 'Missed' : 'Done'}
                 </span>
               </li>
             ))}

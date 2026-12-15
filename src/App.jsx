@@ -82,6 +82,7 @@ export default function App() {
     addTask,
     updateTask,
     toggleTask,
+    markMissed,
     deleteTask,
     restoreTask,
     setTaskArchived,
@@ -551,6 +552,7 @@ export default function App() {
                   key={task.id}
                   task={task}
                   onToggle={toggleTask}
+                  onMiss={markMissed}
                   onDelete={trashTask}
                   onEdit={startEditing}
                   onArchive={(id) => setTaskArchived(id, true)}
@@ -651,6 +653,7 @@ export default function App() {
           tasks={tasks}
           onClose={() => setDayView(null)}
           onToggle={toggleTask}
+          onMiss={markMissed}
           onDelete={trashTask}
           onUpdate={updateTask}
           onAdd={addTask}
