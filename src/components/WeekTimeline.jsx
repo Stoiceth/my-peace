@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { parseDateKey, sortTasks, toDateKey, todayStr } from '../hooks/useTasks'
 import { formatTime, timeToMinutes } from '../lib/time'
 
 const HOUR_HEIGHT = 46
-const DAY_START = 6 * 60
-const DAY_END = 22 * 60
+const DEFAULT_START = 8 * 60
+const DEFAULT_END = 18 * 60
+const MIN_SPAN = 4 * 60
+const COLLAPSED_HEIGHT = 208
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const BLOCK_STYLES = {
@@ -37,6 +39,18 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
   const today = todayStr()
   const [weekShift, setWeekShift] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const contentRef = useRef(null)
+  const [contentHeight, setContentHeight] = useState(0)
+
+  useEffect(() => {
+    const node = contentRef.current
+    if (!node) return
+    const update = () => setContentHeight(node.offsetHeight)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     setWeekShift(0)
@@ -60,31 +74,28 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
   const timed = weekTasks.filter((task) => timeToMinutes(task.startTime) !== null)
 
   const range = useMemo(() => {
-    let start = 8 * 60
-    let end = 18 * 60
-    if (timed.length) {
-      start = Math.min(
-        DAY_START,
-        ...timed.map((task) => timeToMinutes(task.startTime))
+    if (!timed.length) return { start: DEFAULT_START, end: DEFAULT_END }
+    const starts = timed.map((task) => timeToMinutes(task.startTime))
+    const ends = timed.map(
+      (task) =>
+        timeToMinutes(task.endTime) ?? timeToMinutes(task.startTime) + 45
+    )
+    let start = Math.max(0, Math.floor((Math.min(...starts) - 30) / 60) * 60)
+    let end = Math.min(24 * 60, Math.ceil((Math.max(...ends) + 30) / 60) * 60)
+    if (end - start < MIN_SPAN) {
+      const center = (start + end) / 2
+      start = Math.max(
+        0,
+        Math.min(24 * 60 - MIN_SPAN, Math.floor((center - MIN_SPAN / 2) / 60) * 60)
       )
-      end = Math.max(
-        DAY_END,
-        ...timed.map(
-          (task) =>
-            timeToMinutes(task.endTime) ??
-            timeToMinutes(task.startTime) + 60
-        )
-      )
+      end = start + MIN_SPAN
     }
-    start = Math.floor(start / 60) * 60
-    end = Math.min(24 * 60, Math.ceil(end / 60) * 60)
-    if (end - start < 6 * 60) end = Math.min(24 * 60, start + 6 * 60)
     return { start, end }
   }, [timed])
 
   const totalHeight = ((range.end - range.start) / 60) * HOUR_HEIGHT
   const hours = []
-  for (let minute = range.start; minute <= range.end; minute += 60) {
+  for (let minute = range.start; minute < range.end; minute += 60) {
     hours.push(minute)
   }
 
@@ -107,11 +118,13 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
   }
 
   return (
-    <section className="glass mt-5 rounded-[1.75rem]">
+    <section
+      onClick={() => setExpanded((value) => !value)}
+      className="glass mt-5 cursor-pointer rounded-[1.75rem]"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/50 px-4 py-3 sm:px-5">
         <button
           type="button"
-          onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
           className="flex min-w-0 items-center gap-2 text-left"
         >
@@ -145,7 +158,10 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setWeekShift((value) => value - 1)}
+            onClick={(event) => {
+              event.stopPropagation()
+              setWeekShift((value) => value - 1)
+            }}
             aria-label="Previous week"
             className="rounded-full p-1.5 text-wine-500 transition-colors hover:bg-white/60 hover:text-wine-900"
           >
@@ -158,7 +174,10 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
           </span>
           <button
             type="button"
-            onClick={() => setWeekShift((value) => value + 1)}
+            onClick={(event) => {
+              event.stopPropagation()
+              setWeekShift((value) => value + 1)
+            }}
             aria-label="Next week"
             className="rounded-full p-1.5 text-wine-500 transition-colors hover:bg-white/60 hover:text-wine-900"
           >
@@ -169,7 +188,10 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
           {weekShift !== 0 && (
             <button
               type="button"
-              onClick={() => setWeekShift(0)}
+              onClick={(event) => {
+                event.stopPropagation()
+                setWeekShift(0)
+              }}
               className="ml-1 rounded-full border border-white/60 bg-white/40 px-2.5 py-1 text-[10px] font-medium text-wine-600 transition-colors hover:bg-white/70 hover:text-wine-900"
             >
               This week
@@ -179,15 +201,16 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
       </div>
 
       <div
-        onClick={() => setExpanded((value) => !value)}
-        className="cursor-pointer"
+        className="relative overflow-x-auto overflow-y-hidden px-3 pb-3 pt-2 transition-[max-height] duration-500 ease-[cubic-bezier(0.22,0.9,0.3,1)]"
+        style={{
+          maxHeight: expanded
+            ? contentHeight
+              ? contentHeight + 20
+              : 544
+            : COLLAPSED_HEIGHT,
+        }}
       >
-        <div
-          className={`relative overflow-x-auto overflow-y-hidden px-3 pb-3 pt-2 transition-[max-height] duration-500 ease-[cubic-bezier(0.22,0.9,0.3,1)] ${
-            expanded ? 'scroll-wine max-h-[34rem] overflow-y-auto' : 'max-h-[13rem]'
-          }`}
-        >
-          <div className="min-w-[560px] sm:min-w-0">
+        <div ref={contentRef} className="min-w-[560px] sm:min-w-0">
             <div className="flex">
               <div className="w-9 flex-shrink-0" />
               <div className="grid flex-1 grid-cols-7 gap-1">
@@ -333,7 +356,6 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
             </div>
           )}
         </div>
-      </div>
     </section>
   )
 }
