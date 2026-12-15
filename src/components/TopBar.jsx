@@ -8,6 +8,8 @@ export default function TopBar({
   keepCount = 0,
   stoizHidden = false,
   onToggleStoiz,
+  glass = true,
+  onToggleGlass,
   syncStatus = 'off',
   onSync,
 }) {
@@ -78,6 +80,37 @@ export default function TopBar({
               }[syncStatus] ?? 'bg-cream-200/70'
             }`}
           />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleGlass}
+          aria-label={glass ? 'Turn off the glass effect' : 'Turn on the glass effect'}
+          aria-pressed={glass}
+          title={glass ? 'Turn off the glass effect' : 'Turn on the glass effect'}
+          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cream-200/60 sm:h-10 sm:w-10 ${
+            glass
+              ? 'border-white/25 bg-white/10 text-cream-100 hover:bg-white/20'
+              : 'border-cream-200/25 bg-cream-100/20 text-cream-100 hover:bg-cream-100/30'
+          }`}
+        >
+          <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M8 1.8 3.4 8.1a5.4 5.4 0 1 0 9.2 0L8 1.8Z"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeLinejoin="round"
+              opacity={glass ? 1 : 0.55}
+            />
+            {glass && (
+              <path
+                d="M5.6 9.2c.3 1.2 1.2 2 2.3 2.3"
+                stroke="currentColor"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+              />
+            )}
+          </svg>
         </button>
 
         <button

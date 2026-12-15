@@ -37,7 +37,9 @@ function shortDate(key) {
 
 function Card({ title, hint, children, className = '' }) {
   return (
-    <section className={`glass rounded-[1.75rem] p-5 ${className}`}>
+    <section
+      className={`glass rounded-[1.75rem] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_32px_64px_-38px_rgba(58,0,12,0.6)] ${className}`}
+    >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
           {title}
@@ -55,7 +57,7 @@ function Card({ title, hint, children, className = '' }) {
 
 function Stat({ label, value, hint }) {
   return (
-    <div className="glass rounded-2xl px-4 py-3.5">
+    <div className="glass rounded-2xl px-4 py-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/40 hover:shadow-[0_22px_44px_-30px_rgba(58,0,12,0.55)]">
       <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
         {label}
       </p>

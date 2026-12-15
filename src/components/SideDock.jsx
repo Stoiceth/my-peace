@@ -149,7 +149,7 @@ export default function SideDock({ view, onNavigate, onAssistant, assistantOpen 
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2"
+      className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-5 xl:left-5 xl:translate-x-0"
     >
       <div className="glass flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col">
         {NAV.map(({ id, label, icon: Icon }) => (

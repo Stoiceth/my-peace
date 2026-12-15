@@ -112,6 +112,22 @@ export default function App() {
       return false
     }
   })
+  const [glass, setGlass] = useState(() => {
+    try {
+      return localStorage.getItem('agenda-glass') !== 'off'
+    } catch {
+      return true
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('glass-off', !glass)
+    try {
+      localStorage.setItem('agenda-glass', glass ? 'on' : 'off')
+    } catch {
+      // ignore private-mode storage errors
+    }
+  }, [glass])
 
   function toggleStoiz() {
     const next = !stoizHidden
@@ -303,6 +319,8 @@ export default function App() {
           keepCount={trash.entries.length}
           stoizHidden={stoizHidden}
           onToggleStoiz={toggleStoiz}
+          glass={glass}
+          onToggleGlass={() => setGlass((value) => !value)}
           syncStatus={sync.status}
           onSync={() => setSyncOpen(true)}
         />
