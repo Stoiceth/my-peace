@@ -14,6 +14,7 @@ import { useTrash } from './hooks/useTrash'
 import { useProfile } from './hooks/useProfile'
 import Calendar from './components/Calendar'
 import WeekTimeline from './components/WeekTimeline'
+import NextUp from './components/NextUp'
 import TaskForm from './components/TaskForm'
 import TaskItem from './components/TaskItem'
 import DayView from './components/DayView'
@@ -369,6 +370,8 @@ export default function App() {
             )}
           </div>
         </header>
+
+        <NextUp tasks={tasks} />
 
         <TaskForm
           key={editingId ?? 'new'}
