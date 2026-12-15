@@ -125,7 +125,7 @@ const NAV = [
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
 
-function DockButton({ label, onClick, active, children }) {
+function DockButton({ label, onClick, active, children, delay = 0 }) {
   return (
     <button
       type="button"
@@ -133,7 +133,8 @@ function DockButton({ label, onClick, active, children }) {
       aria-label={label}
       title={label}
       aria-current={active ? 'page' : undefined}
-      className={`flex h-9 w-9 items-center justify-center rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 sm:h-11 sm:w-11 ${
+      style={{ animationDelay: `${delay}ms` }}
+      className={`animate-dock-item flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 sm:h-11 sm:w-11 ${
         active
           ? 'bg-gradient-to-b from-wine-600 to-wine-800 text-cream-100 shadow-[0_10px_22px_-10px_rgba(58,0,12,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]'
           : 'text-wine-700 hover:bg-white/60'
@@ -149,15 +150,16 @@ export default function SideDock({ view, onNavigate, onAssistant, assistantOpen 
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-5 xl:left-5 xl:translate-x-0"
+      className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2"
     >
-      <div className="glass flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col">
-        {NAV.map(({ id, label, icon: Icon }) => (
+      <div className="glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col">
+        {NAV.map(({ id, label, icon: Icon }, index) => (
           <DockButton
             key={id}
             label={label}
             onClick={() => onNavigate(id)}
             active={view === id}
+            delay={80 + index * 55}
           >
             <Icon />
           </DockButton>
@@ -170,6 +172,7 @@ export default function SideDock({ view, onNavigate, onAssistant, assistantOpen 
           label={`Chat with ${botName}`}
           onClick={onAssistant}
           active={assistantOpen}
+          delay={80 + NAV.length * 55}
         >
           <PixelHead size={24} />
         </DockButton>
