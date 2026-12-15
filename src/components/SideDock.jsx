@@ -134,7 +134,7 @@ function DockButton({ label, onClick, active, children, delay = 0 }) {
       title={label}
       aria-current={active ? 'page' : undefined}
       style={{ animationDelay: `${delay}ms` }}
-      className={`animate-dock-item flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300 ease-out hover:-translate-y-0.5 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 sm:h-11 sm:w-11 ${
+      className={`animate-dock-item flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 sm:h-11 sm:w-11 ${
         active
           ? 'bg-gradient-to-b from-wine-600 to-wine-800 text-cream-100 shadow-[0_10px_22px_-10px_rgba(58,0,12,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]'
           : 'text-wine-700 hover:bg-white/60'

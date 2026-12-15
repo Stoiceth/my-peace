@@ -38,7 +38,7 @@ function shortDate(key) {
 function Card({ title, hint, children, className = '' }) {
   return (
     <section
-      className={`glass rounded-[1.75rem] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_32px_64px_-38px_rgba(58,0,12,0.6)] ${className}`}
+      className={`glass rounded-[1.75rem] p-5 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1 hover:scale-[1.005] hover:shadow-[0_36px_70px_-40px_rgba(58,0,12,0.65)] active:translate-y-0 active:scale-100 ${className}`}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
@@ -57,7 +57,7 @@ function Card({ title, hint, children, className = '' }) {
 
 function Stat({ label, value, hint }) {
   return (
-    <div className="glass rounded-2xl px-4 py-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/40 hover:shadow-[0_22px_44px_-30px_rgba(58,0,12,0.55)]">
+    <div className="glass rounded-2xl px-4 py-3.5 transition-[transform,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-1 hover:scale-[1.01] hover:bg-white/40 hover:shadow-[0_26px_48px_-30px_rgba(58,0,12,0.6)] active:translate-y-0 active:scale-100">
       <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
         {label}
       </p>

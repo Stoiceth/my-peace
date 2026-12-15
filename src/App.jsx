@@ -13,6 +13,7 @@ import { useQuotes } from './hooks/useQuotes'
 import { useTrash } from './hooks/useTrash'
 import { useProfile } from './hooks/useProfile'
 import Calendar from './components/Calendar'
+import WeekTimeline from './components/WeekTimeline'
 import TaskForm from './components/TaskForm'
 import TaskItem from './components/TaskItem'
 import DayView from './components/DayView'
@@ -392,6 +393,11 @@ export default function App() {
               onPrevMonth={() => changeMonth(-1)}
               onNextMonth={() => changeMonth(1)}
               onToday={() => selectDate(today)}
+            />
+            <WeekTimeline
+              tasks={tasks}
+              anchor={selectedDate || today}
+              onSelectDate={selectDate}
             />
           </div>
 
