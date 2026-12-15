@@ -103,6 +103,12 @@ export default function Hero({
     .filter((task) => task.dueDate && task.dueDate >= today)
     .sort(sortTasks)
     .slice(0, 3)
+  const doneToday = tasks
+    .filter(
+      (task) => task.completed && task.completedAt && isSameDay(task.completedAt, today)
+    )
+    .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))
+    .slice(0, 3)
 
   const todayMinutes = Math.round(
     sessions
@@ -208,7 +214,37 @@ export default function Hero({
                 </span>
               </li>
             ))}
-            {!next.length && (
+            {doneToday.map((task) => (
+              <li
+                key={task.id}
+                className="flex items-center gap-3 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-white/30"
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggle(task.id)}
+                  aria-label={`Mark ${task.title} as not done`}
+                  title="Mark as not done"
+                  className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2 border-wine-700 bg-wine-700 text-cream-100 transition-colors hover:border-wine-900 hover:bg-wine-900"
+                >
+                  <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none">
+                    <path
+                      d="M2 6.5L4.5 9L10 3.5"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+                <span className="min-w-0 flex-1 truncate text-sm text-wine-400 line-through">
+                  {task.title}
+                </span>
+                <span className="flex-shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-wine-400">
+                  Done
+                </span>
+              </li>
+            ))}
+            {!next.length && !doneToday.length && (
               <li className="rounded-xl border border-dashed border-wine-400/30 px-3 py-6 text-center text-xs text-wine-600">
                 Nothing scheduled ahead. A clear horizon.
               </li>
