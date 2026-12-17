@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { todayStr } from '../hooks/useTasks'
 import {
   RANGES,
@@ -35,72 +35,39 @@ function shortDate(key) {
   })
 }
 
-function Zoom({ as: Shell = 'div', className = '', frameClassName = '', children }) {
-  const frameRef = useRef(null)
-
-  function replay() {
-    const frame = frameRef.current
-    if (!frame || frame.classList.contains('is-zooming')) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    frame.classList.add('is-zooming')
-  }
-
-  function settle(event) {
-    if (
-      event.target !== event.currentTarget ||
-      event.animationName !== 'zoom-hover'
-    ) {
-      return
-    }
-    event.currentTarget.classList.remove('is-zooming')
-  }
-
-  return (
-    <Shell className={`zoom-shell ${className}`} onMouseEnter={replay}>
-      <div
-        ref={frameRef}
-        className={`zoom-frame ${frameClassName}`}
-        onAnimationEnd={settle}
-      >
-        {children}
-      </div>
-    </Shell>
-  )
-}
-
 function Card({ title, hint, children, className = '' }) {
   return (
-    <Zoom
-      as="section"
-      className={className}
-      frameClassName="zoom-frame--card glass rounded-[1.75rem] p-5"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
-          {title}
-        </h2>
-        {hint && (
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-            {hint}
-          </p>
-        )}
+    <section className={`zoom-shell ${className}`}>
+      <div className="zoom-frame zoom-frame--card glass rounded-[1.75rem] p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
+            {title}
+          </h2>
+          {hint && (
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
+              {hint}
+            </p>
+          )}
+        </div>
+        {children}
       </div>
-      {children}
-    </Zoom>
+    </section>
   )
 }
 
 function Stat({ label, value, hint }) {
   return (
-    <Zoom frameClassName="zoom-frame--stat glass rounded-2xl px-4 py-3.5">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
-        {label}
-      </p>
-      <p className="mt-1.5 font-serif text-2xl font-semibold leading-none tabular-nums text-wine-900">
-        {value}
-      </p>
-      {hint && <p className="mt-1.5 text-[10px] text-wine-500">{hint}</p>}
-    </Zoom>
+    <div className="zoom-shell">
+      <div className="zoom-frame zoom-frame--stat glass rounded-2xl px-4 py-3.5">
+        <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
+          {label}
+        </p>
+        <p className="mt-1.5 font-serif text-2xl font-semibold leading-none tabular-nums text-wine-900">
+          {value}
+        </p>
+        {hint && <p className="mt-1.5 text-[10px] text-wine-500">{hint}</p>}
+      </div>
+    </div>
   )
 }
 
