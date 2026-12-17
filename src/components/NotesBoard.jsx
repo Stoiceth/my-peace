@@ -70,13 +70,13 @@ export default function NotesBoard({
   const [organized, setOrganized] = useState(null)
 
   const today = todayStr()
-  const sorted = [...notes].sort((a, b) =>
-    a.pinned === b.pinned
-      ? String(b.createdAt).localeCompare(String(a.createdAt))
-      : a.pinned
-        ? -1
-        : 1
-  )
+  // Latest created note first, oldest last. Stable sort keeps newer notes
+  // ahead when two notes share the same timestamp.
+  const sorted = [...notes].sort((a, b) => {
+    const aTime = Date.parse(a.createdAt)
+    const bTime = Date.parse(b.createdAt)
+    return (Number.isNaN(bTime) ? 0 : bTime) - (Number.isNaN(aTime) ? 0 : aTime)
+  })
 
   const organizing = notes.find((note) => note.id === organizingId) ?? null
   const zoomNote = notes.find((note) => note.id === zoomId) ?? null
@@ -219,7 +219,7 @@ export default function NotesBoard({
           </p>
         </div>
       ) : (
-        <div className="fx-stagger columns-1 gap-4 sm:columns-2 xl:columns-3">
+        <div className="fx-stagger grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {sorted.map((note, index) => {
             const tone = TONES[note.color] ?? TONES.cream
             const tilt = ((index % 3) - 1) * 0.9
@@ -238,7 +238,7 @@ export default function NotesBoard({
                 role="button"
                 tabIndex={0}
                 aria-label={`Open note ${note.title || note.body.slice(0, 40)}`}
-                className={`group relative mb-4 cursor-pointer break-inside-avoid rounded-[1.25rem] border p-4 shadow-[0_18px_34px_-24px_rgba(58,0,12,0.6)] transition-all hover:-translate-y-0.5 hover:shadow-[0_24px_44px_-26px_rgba(58,0,12,0.7)] focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 ${tone.card}`}
+                className={`group relative cursor-pointer rounded-[1.25rem] border p-4 shadow-[0_18px_34px_-24px_rgba(58,0,12,0.6)] transition-all hover:-translate-y-0.5 hover:shadow-[0_24px_44px_-26px_rgba(58,0,12,0.7)] focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 ${tone.card}`}
                 style={{ transform: `rotate(${tilt}deg)` }}
               >
                 <span
