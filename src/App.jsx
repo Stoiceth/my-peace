@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   isOverdue,
   parseDateKey,
@@ -32,6 +32,7 @@ import SyncPanel from './components/SyncPanel'
 import Profile from './components/Profile'
 import Analytics from './components/Analytics'
 import Admin from './components/Admin'
+import DailyNote from './components/DailyNote'
 import useCloudSync from './hooks/useCloudSync'
 import useAdmin from './hooks/useAdmin'
 import { useFocusTimer } from './hooks/useFocusTimer'
@@ -52,6 +53,9 @@ const VIEWS = [
 // Longest card-content cascade (stagger cap + rise) is ~1s; keep the
 // playback window a touch longer so every animation finishes cleanly.
 const FX_RUN_MS = 1300
+
+// Device-local flag for the once-a-day note shown after the boot screen.
+const DAILY_NOTE_DAY_KEY = 'agenda-daily-note-day'
 
 // Main view shell. It remounts on every section change; `fx-run` switches
 // on just for that mount so inner card animations play once, and later
@@ -153,6 +157,8 @@ export default function App() {
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [queued, setQueued] = useState(null)
   const [booting, setBooting] = useState(true)
+  const [dailyNote, setDailyNote] = useState(null)
+  const dailyNoteCheckedRef = useRef(false)
   const [keepOpen, setKeepOpen] = useState(false)
   const [stoizHidden, setStoizHidden] = useState(() => {
     try {
@@ -205,6 +211,27 @@ export default function App() {
   useEffect(() => {
     applyAccent(profile.accent)
   }, [profile.accent])
+
+  // One floating note from the motivation wall greets the user right after
+  // the boot screen, at most once per day and only for this app open.
+  useEffect(() => {
+    if (booting || dailyNoteCheckedRef.current) return
+    dailyNoteCheckedRef.current = true
+    const today = todayStr()
+    try {
+      if (localStorage.getItem(DAILY_NOTE_DAY_KEY) === today) return
+    } catch {
+      // Storage unavailable: still show once for this open.
+    }
+    if (quotes.length === 0) return
+    const pick = quotes[Math.floor(Math.random() * quotes.length)]
+    try {
+      localStorage.setItem(DAILY_NOTE_DAY_KEY, today)
+    } catch {
+      // ignore storage errors
+    }
+    setDailyNote(pick)
+  }, [booting, quotes])
 
   useEffect(() => {
     function onHashChange() {
@@ -806,6 +833,7 @@ export default function App() {
       />
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
+      <DailyNote quote={dailyNote} onContinue={() => setDailyNote(null)} />
       </div>
     </ProfileContext.Provider>
   )
