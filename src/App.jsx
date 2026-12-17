@@ -31,12 +31,23 @@ import KeepPanel from './components/KeepPanel'
 import SyncPanel from './components/SyncPanel'
 import Profile from './components/Profile'
 import Analytics from './components/Analytics'
+import Admin from './components/Admin'
 import useCloudSync from './hooks/useCloudSync'
+import useAdmin from './hooks/useAdmin'
 import { useFocusTimer } from './hooks/useFocusTimer'
 import { ProfileContext } from './lib/profileContext'
 import { applyAccent } from './lib/accent'
 
-const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus', 'insights', 'profile']
+const VIEWS = [
+  'home',
+  'agenda',
+  'notes',
+  'motivation',
+  'focus',
+  'insights',
+  'profile',
+  'admin',
+]
 
 // Longest card-content cascade (stagger cap + rise) is ~1s; keep the
 // playback window a touch longer so every animation finishes cleanly.
@@ -188,6 +199,7 @@ export default function App() {
     error: profileError,
   } = useProfile()
   const sync = useCloudSync()
+  const admin = useAdmin(sync.session)
   const [syncOpen, setSyncOpen] = useState(false)
 
   useEffect(() => {
@@ -201,6 +213,28 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
+
+  // The admin page is only for accounts the database confirms as admins.
+  // Anyone else who lands on #admin (or signs out while there) is quietly
+  // sent back home without ever seeing admin markup.
+  const authPending = sync.configured && sync.status === 'loading'
+  const adminPending = Boolean(sync.session) && admin.checking
+
+  useEffect(() => {
+    if (view !== 'admin') return
+    const signedOut = !sync.session && !authPending
+    const notAdmin =
+      Boolean(sync.session) && !adminPending && !admin.isAdmin
+    if (!signedOut && !notAdmin) return
+    setView('home')
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search
+      )
+    }
+  }, [view, sync.session, authPending, adminPending, admin.isAdmin])
 
   function navigate(next) {
     setView(next)
@@ -676,6 +710,17 @@ export default function App() {
           />
         )}
 
+        {view === 'admin' && admin.isAdmin && (
+          <Admin
+            users={admin.users}
+            currentEmail={sync.session?.user?.email ?? ''}
+            loading={admin.loading}
+            refreshing={admin.refreshing}
+            error={admin.error}
+            onRefresh={admin.refresh}
+          />
+        )}
+
         <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-cream-200/50">
           Made for slow, beautiful days
         </footer>
@@ -701,6 +746,7 @@ export default function App() {
           onNavigate={navigate}
           onAssistant={() => setAssistantOpen((prev) => !prev)}
           assistantOpen={assistantOpen}
+          showAdmin={admin.isAdmin}
         />
       )}
 

@@ -115,6 +115,26 @@ function ChartIcon() {
   )
 }
 
+function AdminIcon() {
+  return (
+    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M10 2.4l6.2 2.3v4.7c0 3.7-2.5 6.5-6.2 8.4-3.7-1.9-6.2-4.7-6.2-8.4V4.7L10 2.4z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <circle cx="10" cy="8.3" r="1.9" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M6.8 13.4c.5-1.5 1.7-2.4 3.2-2.4s2.7.9 3.2 2.4"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 const NAV = [
   { id: 'home', label: 'Home', icon: HomeIcon },
   { id: 'agenda', label: 'Agenda', icon: GridIcon },
@@ -125,7 +145,7 @@ const NAV = [
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
 
-function DockButton({ label, onClick, active, children, delay = 0 }) {
+function DockButton({ label, onClick, active, children, delay = 0, compact = false }) {
   return (
     <button
       type="button"
@@ -134,7 +154,9 @@ function DockButton({ label, onClick, active, children, delay = 0 }) {
       title={label}
       aria-current={active ? 'page' : undefined}
       style={{ animationDelay: `${delay}ms` }}
-      className={`animate-dock-item flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 sm:h-11 sm:w-11 ${
+      className={`animate-dock-item flex items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 sm:h-11 sm:w-11 ${
+        compact ? 'h-8 w-8' : 'h-9 w-9'
+      } ${
         active
           ? 'bg-gradient-to-b from-wine-600 to-wine-800 text-cream-100 shadow-[0_10px_22px_-10px_rgba(58,0,12,0.8),inset_0_1px_0_rgba(255,255,255,0.22)]'
           : 'text-wine-700 hover:bg-white/60'
@@ -145,8 +167,15 @@ function DockButton({ label, onClick, active, children, delay = 0 }) {
   )
 }
 
-export default function SideDock({ view, onNavigate, onAssistant, assistantOpen }) {
+export default function SideDock({
+  view,
+  onNavigate,
+  onAssistant,
+  assistantOpen,
+  showAdmin = false,
+}) {
   const botName = useBotName()
+  const buttonCount = NAV.length + (showAdmin ? 1 : 0)
   return (
     <nav
       aria-label="Main navigation"
@@ -160,10 +189,22 @@ export default function SideDock({ view, onNavigate, onAssistant, assistantOpen 
             onClick={() => onNavigate(id)}
             active={view === id}
             delay={80 + index * 55}
+            compact={showAdmin}
           >
             <Icon />
           </DockButton>
         ))}
+        {showAdmin && (
+          <DockButton
+            label="Admin"
+            onClick={() => onNavigate('admin')}
+            active={view === 'admin'}
+            delay={80 + NAV.length * 55}
+            compact
+          >
+            <AdminIcon />
+          </DockButton>
+        )}
         <span
           aria-hidden="true"
           className="mx-0.5 h-6 w-px bg-wine-600/15 xl:mx-0 xl:my-0.5 xl:h-px xl:w-6"
@@ -172,7 +213,8 @@ export default function SideDock({ view, onNavigate, onAssistant, assistantOpen 
           label={`Chat with ${botName}`}
           onClick={onAssistant}
           active={assistantOpen}
-          delay={80 + NAV.length * 55}
+          delay={80 + buttonCount * 55}
+          compact={showAdmin}
         >
           <PixelHead size={24} />
         </DockButton>
