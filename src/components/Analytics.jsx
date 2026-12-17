@@ -1,4 +1,10 @@
-import { useMemo, useState } from 'react'
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { todayStr } from '../hooks/useTasks'
 import {
   RANGES,
@@ -35,39 +41,130 @@ function shortDate(key) {
   })
 }
 
-function Card({ title, hint, children, className = '' }) {
+const PLAY_MS = 1150
+
+// Insights box: owns the inner-content playback. Content plays once when
+// the box scrolls into view and replays on hover or range change.
+function Box({
+  as: Shell = 'div',
+  className = '',
+  frameClassName = '',
+  playKey,
+  children,
+}) {
+  const shellRef = useRef(null)
+  const frameRef = useRef(null)
+  const timerRef = useRef(null)
+
+  const play = useCallback((force = false) => {
+    const frame = frameRef.current
+    if (!frame) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (frame.classList.contains('is-playing') && !force) return
+    window.clearTimeout(timerRef.current)
+    // Drop the class, flush styles, then re-add so a replay always restarts
+    // from frame zero even if it is interrupted mid-flight.
+    frame.classList.remove('is-playing')
+    void frame.offsetWidth
+    frame.classList.add('is-playing')
+    timerRef.current = window.setTimeout(() => {
+      frameRef.current?.classList.remove('is-playing')
+    }, PLAY_MS)
+  }, [])
+
+  useLayoutEffect(() => {
+    const shell = shellRef.current
+    if (
+      !shell ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined
+    }
+    let observer = null
+    const rect = shell.getBoundingClientRect()
+    const viewport =
+      window.innerHeight || document.documentElement.clientHeight
+    if (rect.top < viewport * 0.95 && rect.bottom > 0) {
+      play()
+    } else {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer.disconnect()
+            play()
+          }
+        },
+        { threshold: 0.25 }
+      )
+      observer.observe(shell)
+    }
+    return () => {
+      observer?.disconnect()
+      window.clearTimeout(timerRef.current)
+      frameRef.current?.classList.remove('is-playing')
+    }
+  }, [play, playKey])
+
   return (
-    <section className={`zoom-shell ${className}`}>
-      <div className="zoom-frame zoom-frame--card glass rounded-[1.75rem] p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
-            {title}
-          </h2>
-          {hint && (
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-              {hint}
-            </p>
-          )}
-        </div>
+    <Shell
+      ref={shellRef}
+      className={`zoom-shell ${className}`}
+      onMouseEnter={() => play()}
+    >
+      <div ref={frameRef} className={`zoom-frame ${frameClassName}`}>
         {children}
       </div>
-    </section>
+    </Shell>
   )
 }
 
-function Stat({ label, value, hint }) {
+function Card({ title, hint, playKey, children, className = '' }) {
   return (
-    <div className="zoom-shell">
-      <div className="zoom-frame zoom-frame--stat glass rounded-2xl px-4 py-3.5">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
-          {label}
-        </p>
-        <p className="mt-1.5 font-serif text-2xl font-semibold leading-none tabular-nums text-wine-900">
-          {value}
-        </p>
-        {hint && <p className="mt-1.5 text-[10px] text-wine-500">{hint}</p>}
+    <Box
+      as="section"
+      className={className}
+      playKey={playKey}
+      frameClassName="zoom-frame--card glass rounded-[1.75rem] p-5"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
+          {title}
+        </h2>
+        {hint && (
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
+            {hint}
+          </p>
+        )}
       </div>
-    </div>
+      {children}
+    </Box>
+  )
+}
+
+function Stat({ label, value, hint, playKey }) {
+  return (
+    <Box
+      playKey={playKey}
+      frameClassName="zoom-frame--stat glass rounded-2xl px-4 py-3.5"
+    >
+      <p className="fx-rise text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
+        {label}
+      </p>
+      <p
+        className="fx-rise mt-1.5 font-serif text-2xl font-semibold leading-none tabular-nums text-wine-900"
+        style={{ '--fx-delay': '70ms' }}
+      >
+        {value}
+      </p>
+      {hint && (
+        <p
+          className="fx-rise mt-1.5 text-[10px] text-wine-500"
+          style={{ '--fx-delay': '140ms' }}
+        >
+          {hint}
+        </p>
+      )}
+    </Box>
   )
 }
 
@@ -75,11 +172,13 @@ function Bars({ entries, field, tone = 'wine' }) {
   const max = Math.max(1, ...entries.map((entry) => entry[field]))
   const color = tone === 'focus' ? 'bg-amber-500/70' : 'bg-wine-600/75'
   const empty = tone === 'focus' ? 'bg-amber-500/15' : 'bg-wine-600/15'
+  // Keep the full stagger under ~360ms no matter how many bars there are.
+  const step = Math.min(30, Math.round(360 / Math.max(1, entries.length)))
 
   return (
     <>
       <div className="mt-3 flex h-24 items-end gap-[2px]" aria-hidden="true">
-        {entries.map((entry) => {
+        {entries.map((entry, index) => {
           const value = entry[field]
           const height = value > 0 ? Math.max(7, Math.round((value / max) * 100)) : 3
           return (
@@ -89,16 +188,22 @@ function Bars({ entries, field, tone = 'wine' }) {
               title={`${entry.label ?? entry.key}: ${value}`}
             >
               <div
-                className={`w-full rounded-t-[2px] transition-colors ${
+                className={`fx-bar w-full rounded-t-[2px] transition-colors ${
                   value > 0 ? color : empty
                 }`}
-                style={{ height: `${height}%` }}
+                style={{
+                  height: `${height}%`,
+                  '--fx-delay': `${index * step}ms`,
+                }}
               />
             </div>
           )
         })}
       </div>
-      <div className="mt-1.5 flex justify-between text-[9px] uppercase tracking-[0.1em] text-wine-400">
+      <div
+        className="fx-rise mt-1.5 flex justify-between text-[9px] uppercase tracking-[0.1em] text-wine-400"
+        style={{ '--fx-delay': '80ms' }}
+      >
         <span>{shortDate(entries[0]?.label ?? '')}</span>
         <span>{shortDate(entries[entries.length - 1]?.key ?? '')}</span>
       </div>
@@ -134,10 +239,18 @@ function Ring({ value }) {
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="stroke-wine-600 transition-all duration-700"
+          className="fx-ring stroke-wine-600"
+          style={{
+            '--ring-from': circumference,
+            '--ring-to': offset,
+            '--fx-delay': '60ms',
+          }}
         />
       </svg>
-      <span className="absolute font-serif text-xl font-semibold tabular-nums text-wine-900">
+      <span
+        className="fx-rise absolute font-serif text-xl font-semibold tabular-nums text-wine-900"
+        style={{ '--fx-delay': '300ms' }}
+      >
         {Math.round(safe)}%
       </span>
     </div>
@@ -242,11 +355,13 @@ export default function Analytics({
           label="Completed"
           value={data.completed}
           hint={`${data.created} created in range`}
+          playKey={rangeId}
         />
         <Stat
           label="Focus time"
           value={formatMinutes(data.focusMinutes)}
           hint={`${data.focusSessions} session${data.focusSessions === 1 ? '' : 's'}`}
+          playKey={rangeId}
         />
         <Stat
           label="Completion"
@@ -256,66 +371,89 @@ export default function Analytics({
               ? `${data.dueDone}/${data.dueInRange} due tasks done`
               : 'nothing due yet'
           }
+          playKey={rangeId}
         />
         <Stat
           label="Streak"
           value={`${data.streak}d`}
           hint={`${data.activeDays}/${data.days} active days`}
+          playKey={rangeId}
         />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Card title="Tasks completed" hint={bucketSize === 7 ? 'per week' : 'per day'}>
+        <Card
+          title="Tasks completed"
+          hint={bucketSize === 7 ? 'per week' : 'per day'}
+          playKey={rangeId}
+        >
           <Bars entries={chartSeries} field="completed" />
         </Card>
 
-        <Card title="Focus time" hint={bucketSize === 7 ? 'minutes · per week' : 'minutes · per day'}>
+        <Card
+          title="Focus time"
+          hint={bucketSize === 7 ? 'minutes · per week' : 'minutes · per day'}
+          playKey={rangeId}
+        >
           <Bars entries={chartSeries} field="focus" tone="focus" />
         </Card>
 
-        <Card title="Completion rate" hint={`${range.label.toLowerCase()}`}>
+        <Card
+          title="Completion rate"
+          hint={`${range.label.toLowerCase()}`}
+          playKey={rangeId}
+        >
           <div className="mt-3 flex items-center gap-5">
             <Ring value={ringValue} />
             <dl className="grid flex-1 grid-cols-2 gap-x-3 gap-y-2 text-xs">
-              <div>
-                <dt className="text-[9px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-                  Open now
-                </dt>
-                <dd className="mt-0.5 font-serif text-lg font-semibold leading-none text-wine-900">
-                  {data.open}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[9px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-                  Overdue
-                </dt>
-                <dd className={`mt-0.5 font-serif text-lg font-semibold leading-none ${data.overdue ? 'text-red-700' : 'text-wine-900'}`}>
-                  {data.overdue}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[9px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-                  Due today
-                </dt>
-                <dd className="mt-0.5 font-serif text-lg font-semibold leading-none text-wine-900">
-                  {data.dueToday}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[9px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-                  High priority
-                </dt>
-                <dd className="mt-0.5 font-serif text-lg font-semibold leading-none text-wine-900">
-                  {data.highPriority}
-                </dd>
-              </div>
+              {[
+                {
+                  label: 'Open now',
+                  value: data.open,
+                  tone: 'text-wine-900',
+                },
+                {
+                  label: 'Overdue',
+                  value: data.overdue,
+                  tone: data.overdue ? 'text-red-700' : 'text-wine-900',
+                },
+                {
+                  label: 'Due today',
+                  value: data.dueToday,
+                  tone: 'text-wine-900',
+                },
+                {
+                  label: 'High priority',
+                  value: data.highPriority,
+                  tone: 'text-wine-900',
+                },
+              ].map((entry, index) => (
+                <div
+                  key={entry.label}
+                  className="fx-rise"
+                  style={{ '--fx-delay': `${140 + index * 55}ms` }}
+                >
+                  <dt className="text-[9px] font-semibold uppercase tracking-[0.14em] text-wine-500">
+                    {entry.label}
+                  </dt>
+                  <dd
+                    className={`mt-0.5 font-serif text-lg font-semibold leading-none ${entry.tone}`}
+                  >
+                    {entry.value}
+                  </dd>
+                </div>
+              ))}
             </dl>
           </div>
         </Card>
 
-        <Card title="Weekly rhythm" hint="tasks done by weekday">
+        <Card
+          title="Weekly rhythm"
+          hint="tasks done by weekday"
+          playKey={rangeId}
+        >
           <div className="mt-4 flex h-24 items-end gap-2" aria-hidden="true">
-            {data.weekday.map((day) => {
+            {data.weekday.map((day, index) => {
               const max = Math.max(1, ...data.weekday.map((entry) => entry.completed))
               const height = day.completed
                 ? Math.max(8, Math.round((day.completed / max) * 100))
@@ -327,12 +465,18 @@ export default function Analytics({
                   title={`${day.name}: ${day.completed} done`}
                 >
                   <div
-                    className={`w-full rounded-t-[3px] ${
+                    className={`fx-bar w-full rounded-t-[3px] ${
                       day.completed ? 'bg-wine-600/70' : 'bg-wine-600/12'
                     }`}
-                    style={{ height: `${height}%` }}
+                    style={{
+                      height: `${height}%`,
+                      '--fx-delay': `${index * 40}ms`,
+                    }}
                   />
-                  <span className="text-[9px] font-semibold uppercase text-wine-500">
+                  <span
+                    className="fx-rise text-[9px] font-semibold uppercase text-wine-500"
+                    style={{ '--fx-delay': `${index * 40 + 80}ms` }}
+                  >
                     {day.label}
                   </span>
                 </div>
@@ -341,12 +485,16 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Next 7 days" hint="open tasks due">
+        <Card title="Next 7 days" hint="open tasks due" playKey={rangeId}>
           <div className="mt-4 space-y-1.5">
             {data.workload.map((day, index) => {
               const total = day.open + day.done
               return (
-                <div key={day.key} className="flex items-center gap-2 text-xs">
+                <div
+                  key={day.key}
+                  className="fx-rise flex items-center gap-2 text-xs"
+                  style={{ '--fx-delay': `${index * 45}ms` }}
+                >
                   <span
                     className={`w-16 flex-shrink-0 tabular-nums ${
                       index === 0 ? 'font-semibold text-wine-900' : 'text-wine-600'
@@ -356,8 +504,11 @@ export default function Analytics({
                   </span>
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-wine-600/10">
                     <div
-                      className="flex h-full"
-                      style={{ width: `${Math.round((total / maxWorkload) * 100)}%` }}
+                      className="fx-seg flex h-full"
+                      style={{
+                        width: `${Math.round((total / maxWorkload) * 100)}%`,
+                        '--fx-delay': `${index * 45 + 60}ms`,
+                      }}
                     >
                       <div
                         className="h-full bg-wine-600/75"
@@ -376,46 +527,65 @@ export default function Analytics({
               )
             })}
           </div>
-          <p className="mt-2 text-[9px] uppercase tracking-[0.12em] text-wine-400">
+          <p
+            className="fx-rise mt-2 text-[9px] uppercase tracking-[0.12em] text-wine-400"
+            style={{ '--fx-delay': '260ms' }}
+          >
             dark = open · light = done
           </p>
         </Card>
 
-        <Card title="Consistency" hint="last 12 weeks">
-          <div className="mt-4 flex gap-3">
-            <div className="grid grid-flow-col grid-rows-7 gap-[3px]">
-              {data.heat.map((day) => (
+        <Card title="Consistency" hint="last 12 weeks" playKey={rangeId}>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
+            <div className="grid w-full min-w-0 grid-flow-col grid-cols-12 grid-rows-7 gap-1 sm:flex-1 sm:gap-1.5">
+              {data.heat.map((day, index) => {
+                const col = Math.floor(index / 7)
+                const row = index % 7
+                return (
+                  <span
+                    key={day.key}
+                    title={`${shortDate(day.key)} · ${day.level ? `level ${day.level}` : 'quiet'}`}
+                    className={`fx-cell aspect-square w-full rounded-[3px] sm:rounded-[4px] ${HEAT_LEVELS[day.level]}`}
+                    style={{ '--fx-delay': `${(col + row) * 18}ms` }}
+                  />
+                )
+              })}
+            </div>
+            <div
+              className="fx-rise flex shrink-0 items-center gap-1 text-[9px] uppercase tracking-[0.1em] text-wine-400"
+              style={{ '--fx-delay': '260ms' }}
+            >
+              less
+              {HEAT_LEVELS.map((level, index) => (
                 <span
-                  key={day.key}
-                  title={`${shortDate(day.key)} · ${day.level ? `level ${day.level}` : 'quiet'}`}
-                  className={`h-2.5 w-2.5 rounded-[2px] ${HEAT_LEVELS[day.level]}`}
+                  key={index}
+                  className={`h-2.5 w-2.5 rounded-[3px] ${level}`}
                 />
               ))}
-            </div>
-            <div className="flex flex-col justify-end gap-1 text-[9px] uppercase tracking-[0.1em] text-wine-400">
-              <span className="flex items-center gap-1">
-                less
-                {HEAT_LEVELS.map((level, index) => (
-                  <span key={index} className={`h-2 w-2 rounded-[2px] ${level}`} />
-                ))}
-                more
-              </span>
+              more
             </div>
           </div>
         </Card>
 
-        <Card title="Open by priority">
+        <Card title="Open by priority" playKey={rangeId}>
           <ul className="mt-4 space-y-2">
-            {data.priorities.map((entry) => {
+            {data.priorities.map((entry, index) => {
               const meta = PRIORITY_META[entry.level]
               return (
-                <li key={entry.level} className="flex items-center gap-2 text-xs">
+                <li
+                  key={entry.level}
+                  className="fx-rise flex items-center gap-2 text-xs"
+                  style={{ '--fx-delay': `${index * 55}ms` }}
+                >
                   <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${meta.dot}`} />
                   <span className="w-20 flex-shrink-0 text-wine-700">{meta.label}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-wine-600/10">
                     <div
-                      className={`h-full ${meta.bar}`}
-                      style={{ width: `${Math.round((entry.count / maxPriority) * 100)}%` }}
+                      className={`fx-seg h-full ${meta.bar}`}
+                      style={{
+                        width: `${Math.round((entry.count / maxPriority) * 100)}%`,
+                        '--fx-delay': `${index * 55 + 60}ms`,
+                      }}
                     />
                   </div>
                   <span className="w-5 text-right tabular-nums text-wine-600">
@@ -428,18 +598,22 @@ export default function Analytics({
         </Card>
       </div>
 
-      <Card title="What I notice" className="mt-5">
+      <Card title="What I notice" className="mt-5" playKey={rangeId}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <ul className="mt-1 min-w-0 flex-1 space-y-2">
             {data.insights.length ? (
-              data.insights.map((line) => (
-                <li key={line} className="flex items-start gap-2 text-xs leading-relaxed text-wine-700">
+              data.insights.map((line, index) => (
+                <li
+                  key={line}
+                  className="fx-rise flex items-start gap-2 text-xs leading-relaxed text-wine-700"
+                  style={{ '--fx-delay': `${index * 60}ms` }}
+                >
                   <span className="mt-1.5 h-1 w-1 flex-shrink-0 rounded-full bg-wine-500" />
                   {line}
                 </li>
               ))
             ) : (
-              <li className="text-xs text-wine-600">
+              <li className="fx-rise text-xs text-wine-600">
                 Nothing stands out yet. Add a few tasks and a focus session and
                 the observations will appear here.
               </li>
@@ -462,7 +636,10 @@ export default function Analytics({
             Download CSV
           </button>
         </div>
-        <p className="mt-3 text-[10px] text-wine-500">
+        <p
+          className="fx-rise mt-3 text-[10px] text-wine-500"
+          style={{ '--fx-delay': '200ms' }}
+        >
           {data.extra.notes} notes · {data.extra.images} photos ·{' '}
           {data.extra.quotes} quotes in your space
         </p>

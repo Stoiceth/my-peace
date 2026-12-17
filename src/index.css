@@ -174,9 +174,9 @@
     animation: day-zoom-out 200ms cubic-bezier(0.4, 0, 0.8, 0.3) both;
   }
 
-  /* Insights hover: the card zooms up slightly with a springy overshoot,
-     echoing the calendar day's pop without ever leaving the pointer.
-     Pure transitions keep it stable: no shrink, no replay, no flicker. */
+  /* Insights hover: a minimal springy zoom with a soft shadow bloom.
+     The shell stays still as the hover target, so the card never slips
+     out from under the pointer. */
   .zoom-shell {
     display: grid;
   }
@@ -190,9 +190,9 @@
   }
 
   .zoom-shell:hover .zoom-frame--card {
-    transform: scale(1.03);
+    transform: scale(1.012);
     transition:
-      transform 500ms cubic-bezier(0.34, 1.9, 0.64, 1),
+      transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1),
       box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 300ms ease;
     box-shadow:
@@ -201,15 +201,51 @@
   }
 
   .zoom-shell:hover .zoom-frame--stat {
-    transform: scale(1.035);
+    transform: scale(1.02);
     transition:
-      transform 500ms cubic-bezier(0.34, 1.9, 0.64, 1),
+      transform 420ms cubic-bezier(0.34, 1.4, 0.64, 1),
       box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 300ms ease;
     background-color: rgba(255, 255, 255, 0.4);
     box-shadow:
       0 26px 48px -30px rgba(58, 0, 12, 0.6),
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  /* Insights content: bars grow, the ring draws, rows and cells cascade.
+     The class is added once when a box scrolls into view and replayed
+     on hover; removing it returns to the same final resting state. */
+  .fx-bar {
+    transform-origin: bottom;
+  }
+
+  .fx-seg {
+    transform-origin: left;
+  }
+
+  .zoom-frame.is-playing .fx-rise {
+    animation: fx-rise 420ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+    animation-delay: var(--fx-delay, 0ms);
+  }
+
+  .zoom-frame.is-playing .fx-bar {
+    animation: fx-grow-y 520ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+    animation-delay: var(--fx-delay, 0ms);
+  }
+
+  .zoom-frame.is-playing .fx-seg {
+    animation: fx-grow-x 560ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+    animation-delay: var(--fx-delay, 0ms);
+  }
+
+  .zoom-frame.is-playing .fx-cell {
+    animation: fx-pop 360ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+    animation-delay: var(--fx-delay, 0ms);
+  }
+
+  .zoom-frame.is-playing .fx-ring {
+    animation: fx-ring 800ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+    animation-delay: var(--fx-delay, 0ms);
   }
 
   .animate-fade-in {
@@ -546,6 +582,59 @@
   }
 }
 
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fx-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes fx-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fx-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fx-ring {
+  from {
+    stroke-dashoffset: var(--ring-from);
+  }
+  to {
+    stroke-dashoffset: var(--ring-to);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-day-zoom,
   .animate-day-zoom-out,
@@ -575,5 +664,13 @@
     transition:
       box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 300ms ease;
+  }
+
+  .zoom-frame.is-playing .fx-rise,
+  .zoom-frame.is-playing .fx-bar,
+  .zoom-frame.is-playing .fx-seg,
+  .zoom-frame.is-playing .fx-cell,
+  .zoom-frame.is-playing .fx-ring {
+    animation: none;
   }
 }
