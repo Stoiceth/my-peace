@@ -70,9 +70,10 @@ export default function NotesBoard({
   const [organized, setOrganized] = useState(null)
 
   const today = todayStr()
-  // Latest created note first, oldest last. Stable sort keeps newer notes
-  // ahead when two notes share the same timestamp.
+  // Pinned notes first, then newest created to oldest. Stable sort keeps
+  // newer notes ahead when two notes share the same timestamp.
   const sorted = [...notes].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
     const aTime = Date.parse(a.createdAt)
     const bTime = Date.parse(b.createdAt)
     return (Number.isNaN(bTime) ? 0 : bTime) - (Number.isNaN(aTime) ? 0 : aTime)
