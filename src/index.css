@@ -212,9 +212,11 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
-  /* Insights content: bars grow, the ring draws, rows and cells cascade.
-     The class is added once when a box scrolls into view and replayed
-     on hover; removing it returns to the same final resting state. */
+  /* Content entrance for cards in every section. `.fx-run` lives on the
+     view shell only while a section is freshly mounted, so these play on
+     section changes and never on hover or in-section updates. `backwards`
+     fill releases the properties afterwards so hover utilities and inline
+     transforms keep working. */
   .fx-bar {
     transform-origin: bottom;
   }
@@ -223,28 +225,77 @@
     transform-origin: left;
   }
 
-  .zoom-frame.is-playing .fx-rise {
-    animation: fx-rise 420ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  /* Put on a box/list to cascade its direct children in. */
+  .fx-run .fx-stagger > * {
+    animation: fx-rise 460ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+  }
+
+  .fx-run .fx-stagger > .fx-stagger {
+    animation: none;
+  }
+
+  .fx-run .fx-stagger > :where(:nth-child(1)) {
+    animation-delay: 60ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(2)) {
+    animation-delay: 100ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(3)) {
+    animation-delay: 140ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(4)) {
+    animation-delay: 180ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(5)) {
+    animation-delay: 220ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(6)) {
+    animation-delay: 260ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(7)) {
+    animation-delay: 300ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(8)) {
+    animation-delay: 340ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(9)) {
+    animation-delay: 380ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(10)) {
+    animation-delay: 420ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(11)) {
+    animation-delay: 460ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(12)) {
+    animation-delay: 500ms;
+  }
+  .fx-run .fx-stagger > :where(:nth-child(n + 13)) {
+    animation-delay: 540ms;
+  }
+
+  .fx-run .fx-rise {
+    animation: fx-rise 420ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
     animation-delay: var(--fx-delay, 0ms);
   }
 
-  .zoom-frame.is-playing .fx-bar {
-    animation: fx-grow-y 520ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  .fx-run .fx-bar {
+    animation: fx-grow-y 520ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
     animation-delay: var(--fx-delay, 0ms);
   }
 
-  .zoom-frame.is-playing .fx-seg {
-    animation: fx-grow-x 560ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  .fx-run .fx-seg {
+    animation: fx-grow-x 560ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
     animation-delay: var(--fx-delay, 0ms);
   }
 
-  .zoom-frame.is-playing .fx-cell {
-    animation: fx-pop 360ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  .fx-run .fx-cell {
+    animation: fx-pop 360ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
     animation-delay: var(--fx-delay, 0ms);
   }
 
-  .zoom-frame.is-playing .fx-ring {
-    animation: fx-ring 800ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+  .fx-run .fx-ring {
+    animation: fx-ring 800ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
     animation-delay: var(--fx-delay, 0ms);
   }
 
@@ -585,11 +636,11 @@
 @keyframes fx-rise {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 6px;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
   }
 }
 
@@ -614,15 +665,15 @@
 @keyframes fx-pop {
   0% {
     opacity: 0;
-    transform: scale(0.35);
+    scale: 0.35;
   }
   70% {
     opacity: 1;
-    transform: scale(1.1);
+    scale: 1.1;
   }
   100% {
     opacity: 1;
-    transform: scale(1);
+    scale: 1;
   }
 }
 
@@ -666,11 +717,12 @@
       background-color 300ms ease;
   }
 
-  .zoom-frame.is-playing .fx-rise,
-  .zoom-frame.is-playing .fx-bar,
-  .zoom-frame.is-playing .fx-seg,
-  .zoom-frame.is-playing .fx-cell,
-  .zoom-frame.is-playing .fx-ring {
+  .fx-run .fx-stagger > *,
+  .fx-run .fx-rise,
+  .fx-run .fx-bar,
+  .fx-run .fx-seg,
+  .fx-run .fx-cell,
+  .fx-run .fx-ring {
     animation: none;
   }
 }

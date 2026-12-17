@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import {
   isOverdue,
   parseDateKey,
@@ -37,6 +37,41 @@ import { ProfileContext } from './lib/profileContext'
 import { applyAccent } from './lib/accent'
 
 const VIEWS = ['home', 'agenda', 'notes', 'motivation', 'focus', 'insights', 'profile']
+
+// Longest card-content cascade (stagger cap + rise) is ~1s; keep the
+// playback window a touch longer so every animation finishes cleanly.
+const FX_RUN_MS = 1300
+
+// Main view shell. It remounts on every section change; `fx-run` switches
+// on just for that mount so inner card animations play once, and later
+// in-section updates or hovers stay completely still.
+function ViewShell({ viewKey, booting, children }) {
+  const [running, setRunning] = useState(false)
+
+  useLayoutEffect(() => {
+    if (booting) return undefined
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      setRunning(false)
+      return undefined
+    }
+    setRunning(true)
+    const timer = window.setTimeout(() => setRunning(false), FX_RUN_MS)
+    return () => window.clearTimeout(timer)
+  }, [viewKey, booting])
+
+  return (
+    <main
+      className={`${booting ? 'opacity-0' : 'view-enter'} ${
+        running ? 'fx-run' : ''
+      }`}
+    >
+      {children}
+    </main>
+  )
+}
 
 function viewFromHash() {
   if (typeof window === 'undefined') return 'home'
@@ -310,7 +345,7 @@ export default function App() {
           onSync={() => setSyncOpen(true)}
         />
 
-        <main key={view} className={booting ? 'opacity-0' : 'view-enter'}>
+        <ViewShell key={view} viewKey={view} booting={booting}>
         {view === 'home' && (
           <Hero
             tasks={tasks}
@@ -326,7 +361,7 @@ export default function App() {
 
         {view === 'agenda' && (
           <>
-        <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <header className="fx-stagger mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
               Daily edit
@@ -425,7 +460,7 @@ export default function App() {
               aria-label="Open the all tasks panel"
               className={`${
                 railOpen ? 'hidden' : 'hidden lg:flex'
-              } w-full flex-col items-center gap-3 py-5 text-wine-600 transition-colors hover:bg-white/30`}
+              } fx-stagger w-full flex-col items-center gap-3 py-5 text-wine-600 transition-colors hover:bg-white/30`}
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-wine-600/10 text-wine-700">
                 <svg className="h-4 w-4" viewBox="0 0 16 16" fill="none">
@@ -464,7 +499,7 @@ export default function App() {
                   : 'block lg:hidden lg:group-hover/tasks:block lg:group-focus-within/tasks:block'
               }`}
             >
-            <div className="border-b border-white/50 p-5">
+            <div className="fx-stagger border-b border-white/50 p-5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="truncate font-serif text-xl font-semibold leading-tight text-wine-900">
@@ -546,7 +581,7 @@ export default function App() {
               )}
             </div>
 
-            <ul className="scroll-wine max-h-[36rem] space-y-2.5 overflow-y-auto p-4">
+            <ul className="fx-stagger scroll-wine max-h-[36rem] space-y-2.5 overflow-y-auto p-4">
               {visibleTasks.map((task) => (
                 <TaskItem
                   key={task.id}
@@ -569,7 +604,7 @@ export default function App() {
             </ul>
 
             {counts.done > 0 && (
-              <div className="flex justify-end border-t border-white/50 px-5 py-3">
+              <div className="fx-rise flex justify-end border-t border-white/50 px-5 py-3" style={{ '--fx-delay': '240ms' }}>
                 <button
                   type="button"
                   onClick={clearCompletedToTrash}
@@ -644,7 +679,7 @@ export default function App() {
         <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-cream-200/50">
           Made for slow, beautiful days
         </footer>
-        </main>
+        </ViewShell>
       </div>
 
       {dayView && (

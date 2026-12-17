@@ -103,7 +103,7 @@ export default function NotesBoard({
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
             Notes
@@ -154,7 +154,10 @@ export default function NotesBoard({
         </div>
       )}
 
-      <form onSubmit={submit} className="glass mb-6 rounded-[1.75rem] p-4 sm:p-5">
+      <form
+        onSubmit={submit}
+        className="glass fx-stagger mb-6 rounded-[1.75rem] p-4 sm:p-5"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-xl font-semibold text-wine-900">
             New note
@@ -204,7 +207,10 @@ export default function NotesBoard({
       </form>
 
       {notes.length === 0 ? (
-        <div className="rounded-[1.75rem] border border-dashed border-white/30 bg-white/10 p-10 text-center backdrop-blur-sm">
+        <div
+          className="fx-rise rounded-[1.75rem] border border-dashed border-white/30 bg-white/10 p-10 text-center backdrop-blur-sm"
+          style={{ '--fx-delay': '120ms' }}
+        >
           <p className="font-serif text-xl italic text-cream-100/90">
             The board is empty.
           </p>
@@ -213,7 +219,7 @@ export default function NotesBoard({
           </p>
         </div>
       ) : (
-        <div className="columns-1 gap-4 sm:columns-2 xl:columns-3">
+        <div className="fx-stagger columns-1 gap-4 sm:columns-2 xl:columns-3">
           {sorted.map((note, index) => {
             const tone = TONES[note.color] ?? TONES.cream
             const tilt = ((index % 3) - 1) * 0.9

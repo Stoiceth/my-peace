@@ -70,7 +70,7 @@ export default function NextUp({ tasks }) {
   const seconds = total % 60
 
   return (
-    <div className="glass mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[1.4rem] px-4 py-3 sm:px-5">
+    <div className="glass fx-stagger mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[1.4rem] px-4 py-3 sm:px-5">
       <div className="min-w-0">
         <p className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.24em] text-wine-600">
           <span className="h-1.5 w-1.5 rounded-full bg-wine-600 shadow-[0_0_0_3px_rgba(117,22,46,0.12)]" />
@@ -86,7 +86,7 @@ export default function NextUp({ tasks }) {
         </p>
       </div>
 
-      <div className="flex flex-shrink-0 items-baseline gap-1.5 text-wine-900">
+      <div className="fx-stagger flex flex-shrink-0 items-baseline gap-1.5 text-wine-900">
         <Unit value={hours} label="h" />
         <span className="text-wine-400">:</span>
         <Unit value={minutes} label="m" />

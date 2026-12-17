@@ -45,7 +45,7 @@ export default function Motivation({
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
             Motivation
@@ -60,7 +60,7 @@ export default function Motivation({
         </div>
       </header>
 
-      <section className="glass mb-6 rounded-[1.75rem] p-5 sm:p-6">
+      <section className="glass fx-stagger mb-6 rounded-[1.75rem] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-xl font-semibold text-wine-900">
             Floating words
@@ -97,10 +97,16 @@ export default function Motivation({
                 animationDelay: `${(index % 4) * 700}ms`,
               }}
             >
-              <blockquote className="font-serif text-[15px] italic leading-snug text-wine-900">
+              <blockquote
+                className="fx-rise font-serif text-[15px] italic leading-snug text-wine-900"
+                style={{ '--fx-delay': `${Math.min(index, 6) * 60}ms` }}
+              >
                 “{quote.text}”
               </blockquote>
-              <figcaption className="mt-2 flex items-center justify-between gap-2">
+              <figcaption
+                className="fx-rise mt-2 flex items-center justify-between gap-2"
+                style={{ '--fx-delay': `${Math.min(index, 6) * 60 + 60}ms` }}
+              >
                 <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-500">
                   {quote.author}
                 </span>
@@ -143,7 +149,7 @@ export default function Motivation({
         </form>
       </section>
 
-      <section className="glass rounded-[1.75rem] p-5 sm:p-6">
+      <section className="glass fx-stagger rounded-[1.75rem] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-serif text-xl font-semibold text-wine-900">
@@ -188,7 +194,7 @@ export default function Motivation({
             </p>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="fx-stagger mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {images.map((image) => (
               <button
                 key={image.id}

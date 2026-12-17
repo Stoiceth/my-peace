@@ -78,7 +78,10 @@ export default function TaskForm({
       onSubmit={submit}
       className="glass rounded-[1.75rem] px-4 py-3 sm:px-5 sm:py-4"
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className="fx-rise flex flex-wrap items-center gap-2"
+        style={{ '--fx-delay': '60ms' }}
+      >
         <h2 className="font-serif text-lg font-semibold leading-none text-wine-900 sm:text-xl">
           {initial ? 'Edit task' : 'New task'}
         </h2>
@@ -111,7 +114,10 @@ export default function TaskForm({
         </button>
       </div>
 
-      <div className="mt-2 flex items-center gap-2">
+      <div
+        className="fx-rise mt-2 flex items-center gap-2"
+        style={{ '--fx-delay': '110ms' }}
+      >
         <input
           type="text"
           value={title}

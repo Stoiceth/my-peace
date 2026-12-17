@@ -75,7 +75,7 @@ export default function Calendar({
   })
 
   return (
-    <section className="glass rounded-[1.75rem] shadow-[0_45px_100px_-55px_rgba(58,0,12,0.75)]">
+    <section className="glass fx-stagger rounded-[1.75rem] shadow-[0_45px_100px_-55px_rgba(58,0,12,0.75)]">
       <div className="flex items-center justify-between gap-2 border-b border-white/50 px-3 py-3 sm:gap-3 sm:px-5 sm:py-4 lg:py-5">
         <div className="flex items-center gap-2">
           <NavButton onClick={onPrevMonth} label="Previous month">
@@ -126,7 +126,7 @@ export default function Calendar({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-1 p-2 pt-1 sm:gap-1.5 sm:p-3 sm:pt-2">
+      <div className="fx-stagger grid grid-cols-7 gap-1 p-2 pt-1 sm:gap-1.5 sm:p-3 sm:pt-2">
         {cells.map((cell) => (
           <DayCell
             key={cell.key}

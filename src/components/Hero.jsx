@@ -122,7 +122,7 @@ export default function Hero({
 
   return (
     <div>
-      <section className="mb-7">
+      <section className="fx-stagger mb-7">
         <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
           {greetingFor(now.getHours())}
           {name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ''}
@@ -164,7 +164,7 @@ export default function Hero({
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="glass rounded-[1.75rem] p-5 lg:col-span-2 lg:p-6">
+        <section className="glass fx-stagger rounded-[1.75rem] p-5 lg:col-span-2 lg:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-wine-600">
@@ -187,14 +187,14 @@ export default function Hero({
             </button>
           </div>
 
-          <div className="mt-4 flex gap-5 border-y border-white/50 py-3">
+          <div className="fx-stagger mt-4 flex gap-5 border-y border-white/50 py-3">
             <Count value={open.length} label="Open" />
             <Count value={dueToday.length} label="Due today" />
             <Count value={overdue.length} label="Overdue" />
             <Count value={tasks.length - open.length} label="Done" />
           </div>
 
-          <ul className="mt-3 space-y-1.5">
+          <ul className="fx-stagger mt-3 space-y-1.5">
             {next.map((task) => (
               <li
                 key={task.id}
@@ -265,7 +265,7 @@ export default function Hero({
           </ul>
         </section>
 
-        <section className="glass flex flex-col justify-between rounded-[1.75rem] p-5">
+        <section className="glass fx-stagger flex flex-col justify-between rounded-[1.75rem] p-5">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-wine-600">
@@ -297,7 +297,7 @@ export default function Hero({
           </div>
         </section>
 
-        <section className="glass rounded-[1.75rem] p-5">
+        <section className="glass fx-stagger rounded-[1.75rem] p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-wine-900">
               Notes
@@ -332,7 +332,7 @@ export default function Hero({
           )}
         </section>
 
-        <section className="glass rounded-[1.75rem] p-5">
+        <section className="glass fx-stagger rounded-[1.75rem] p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-wine-900">
               Motivation

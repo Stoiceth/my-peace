@@ -80,7 +80,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
             You
@@ -105,7 +105,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
       </header>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <section className="glass rounded-[1.75rem] p-5 sm:p-6">
+        <section className="glass fx-stagger rounded-[1.75rem] p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-5">
             <div className="relative">
               <button
@@ -231,11 +231,11 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
           </div>
         </section>
 
-        <aside className="glass h-fit rounded-[1.75rem] p-5">
+        <aside className="glass fx-stagger h-fit rounded-[1.75rem] p-5">
           <h2 className="font-serif text-lg font-semibold text-wine-900">
             What {botName} reads
           </h2>
-          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-wine-700">
+          <ul className="fx-stagger mt-3 space-y-2 text-xs leading-relaxed text-wine-700">
             {[
               'Your profile: name, photo and about you',
               'Tasks, with dates, times and priorities',
@@ -257,7 +257,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
         </aside>
       </div>
 
-      <section className="glass mt-5 rounded-[1.75rem] p-5 sm:p-6">
+      <section className="glass fx-stagger mt-5 rounded-[1.75rem] p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-serif text-xl font-semibold text-wine-900">
             Your space
@@ -267,7 +267,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
           </p>
         </div>
 
-        <div className="mt-4 grid gap-6 lg:grid-cols-3">
+        <div className="fx-stagger mt-4 grid gap-6 lg:grid-cols-3">
           <div>
             <h3 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
               Accent color
@@ -275,7 +275,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
             <p className="mt-1 text-[11px] leading-relaxed text-wine-500">
               Recolors the app. The cream and glass stay the same.
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="fx-stagger mt-3 flex flex-wrap items-center gap-2">
               <label
                 className="relative h-11 w-11 cursor-pointer overflow-hidden rounded-full ring-1 ring-wine-600/20 transition-transform hover:scale-105"
                 style={{ backgroundColor: accentShade(profile.accent) }}

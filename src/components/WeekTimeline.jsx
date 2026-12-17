@@ -120,7 +120,7 @@ export default function WeekTimeline({ tasks, anchor, onSelectDate }) {
   return (
     <section
       onClick={() => setExpanded((value) => !value)}
-      className="glass mt-5 cursor-pointer rounded-[1.75rem]"
+      className="glass fx-stagger mt-5 cursor-pointer rounded-[1.75rem]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/50 px-4 py-3 sm:px-5">
         <button

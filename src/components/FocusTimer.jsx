@@ -128,7 +128,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
 
   return (
     <div>
-      <header className="mb-6">
+      <header className="fx-stagger mb-6">
         <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
           Focus
         </p>
@@ -143,7 +143,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <section className="glass min-w-0 rounded-[1.75rem] p-5 sm:p-7">
-          <div className="flex flex-col items-center">
+          <div className="fx-stagger flex flex-col items-center">
             <div className="relative">
               <div
                 aria-hidden="true"
@@ -317,12 +317,12 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
         </section>
 
         <div className="min-w-0 space-y-6">
-          <section className="glass rounded-[1.75rem] p-5">
+          <section className="glass fx-stagger rounded-[1.75rem] p-5">
             <h2 className="font-serif text-xl font-semibold leading-none text-wine-900">
               Set your session
             </h2>
 
-            <div className="mt-4 flex flex-wrap gap-1.5">
+            <div className="fx-stagger mt-4 flex flex-wrap gap-1.5">
               {PRESETS.map((minutes) => {
                 const active = duration === minutes * 60
                 return (
@@ -401,7 +401,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
             </label>
           </section>
 
-          <section className="glass rounded-[1.75rem] p-5">
+          <section className="glass fx-stagger rounded-[1.75rem] p-5">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2 className="font-serif text-xl font-semibold leading-none text-wine-900">
@@ -418,7 +418,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
               </span>
             </div>
 
-            <ul className="mt-4 space-y-2">
+            <ul className="fx-stagger mt-4 space-y-2">
               {todaySessions.slice(0, 5).map((session) => (
                 <li
                   key={session.id}

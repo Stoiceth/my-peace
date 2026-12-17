@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useMemo, useState } from 'react'
 import { todayStr } from '../hooks/useTasks'
 import {
   RANGES,
@@ -41,89 +35,22 @@ function shortDate(key) {
   })
 }
 
-const PLAY_MS = 1150
-
-// Insights box: owns the inner-content playback. Content plays once when
-// the box scrolls into view and replays on hover or range change.
-function Box({
-  as: Shell = 'div',
-  className = '',
-  frameClassName = '',
-  playKey,
-  children,
-}) {
-  const shellRef = useRef(null)
-  const frameRef = useRef(null)
-  const timerRef = useRef(null)
-
-  const play = useCallback((force = false) => {
-    const frame = frameRef.current
-    if (!frame) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    if (frame.classList.contains('is-playing') && !force) return
-    window.clearTimeout(timerRef.current)
-    // Drop the class, flush styles, then re-add so a replay always restarts
-    // from frame zero even if it is interrupted mid-flight.
-    frame.classList.remove('is-playing')
-    void frame.offsetWidth
-    frame.classList.add('is-playing')
-    timerRef.current = window.setTimeout(() => {
-      frameRef.current?.classList.remove('is-playing')
-    }, PLAY_MS)
-  }, [])
-
-  useLayoutEffect(() => {
-    const shell = shellRef.current
-    if (
-      !shell ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return undefined
-    }
-    let observer = null
-    const rect = shell.getBoundingClientRect()
-    const viewport =
-      window.innerHeight || document.documentElement.clientHeight
-    if (rect.top < viewport * 0.95 && rect.bottom > 0) {
-      play()
-    } else {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            observer.disconnect()
-            play()
-          }
-        },
-        { threshold: 0.25 }
-      )
-      observer.observe(shell)
-    }
-    return () => {
-      observer?.disconnect()
-      window.clearTimeout(timerRef.current)
-      frameRef.current?.classList.remove('is-playing')
-    }
-  }, [play, playKey])
-
+// Insights box: the shell is a still hover target while the frame zooms
+// on hover. Its content animations are driven by .view-enter in CSS, so
+// they only play when the Insights section mounts.
+function Box({ as: Shell = 'div', className = '', frameClassName = '', children }) {
   return (
-    <Shell
-      ref={shellRef}
-      className={`zoom-shell ${className}`}
-      onMouseEnter={() => play()}
-    >
-      <div ref={frameRef} className={`zoom-frame ${frameClassName}`}>
-        {children}
-      </div>
+    <Shell className={`zoom-shell ${className}`}>
+      <div className={`zoom-frame ${frameClassName}`}>{children}</div>
     </Shell>
   )
 }
 
-function Card({ title, hint, playKey, children, className = '' }) {
+function Card({ title, hint, children, className = '' }) {
   return (
     <Box
       as="section"
       className={className}
-      playKey={playKey}
       frameClassName="zoom-frame--card glass rounded-[1.75rem] p-5"
     >
       <div className="flex items-baseline justify-between gap-3">
@@ -141,12 +68,9 @@ function Card({ title, hint, playKey, children, className = '' }) {
   )
 }
 
-function Stat({ label, value, hint, playKey }) {
+function Stat({ label, value, hint }) {
   return (
-    <Box
-      playKey={playKey}
-      frameClassName="zoom-frame--stat glass rounded-2xl px-4 py-3.5"
-    >
+    <Box frameClassName="zoom-frame--stat glass rounded-2xl px-4 py-3.5">
       <p className="fx-rise text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
         {label}
       </p>
@@ -317,7 +241,7 @@ export default function Analytics({
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
             Insights
@@ -355,13 +279,11 @@ export default function Analytics({
           label="Completed"
           value={data.completed}
           hint={`${data.created} created in range`}
-          playKey={rangeId}
         />
         <Stat
           label="Focus time"
           value={formatMinutes(data.focusMinutes)}
           hint={`${data.focusSessions} session${data.focusSessions === 1 ? '' : 's'}`}
-          playKey={rangeId}
         />
         <Stat
           label="Completion"
@@ -371,13 +293,11 @@ export default function Analytics({
               ? `${data.dueDone}/${data.dueInRange} due tasks done`
               : 'nothing due yet'
           }
-          playKey={rangeId}
         />
         <Stat
           label="Streak"
           value={`${data.streak}d`}
           hint={`${data.activeDays}/${data.days} active days`}
-          playKey={rangeId}
         />
       </div>
 
@@ -385,7 +305,6 @@ export default function Analytics({
         <Card
           title="Tasks completed"
           hint={bucketSize === 7 ? 'per week' : 'per day'}
-          playKey={rangeId}
         >
           <Bars entries={chartSeries} field="completed" />
         </Card>
@@ -393,7 +312,6 @@ export default function Analytics({
         <Card
           title="Focus time"
           hint={bucketSize === 7 ? 'minutes · per week' : 'minutes · per day'}
-          playKey={rangeId}
         >
           <Bars entries={chartSeries} field="focus" tone="focus" />
         </Card>
@@ -401,7 +319,6 @@ export default function Analytics({
         <Card
           title="Completion rate"
           hint={`${range.label.toLowerCase()}`}
-          playKey={rangeId}
         >
           <div className="mt-3 flex items-center gap-5">
             <Ring value={ringValue} />
@@ -447,11 +364,7 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card
-          title="Weekly rhythm"
-          hint="tasks done by weekday"
-          playKey={rangeId}
-        >
+        <Card title="Weekly rhythm" hint="tasks done by weekday">
           <div className="mt-4 flex h-24 items-end gap-2" aria-hidden="true">
             {data.weekday.map((day, index) => {
               const max = Math.max(1, ...data.weekday.map((entry) => entry.completed))
@@ -485,7 +398,7 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Next 7 days" hint="open tasks due" playKey={rangeId}>
+        <Card title="Next 7 days" hint="open tasks due">
           <div className="mt-4 space-y-1.5">
             {data.workload.map((day, index) => {
               const total = day.open + day.done
@@ -535,7 +448,7 @@ export default function Analytics({
           </p>
         </Card>
 
-        <Card title="Consistency" hint="last 12 weeks" playKey={rangeId}>
+        <Card title="Consistency" hint="last 12 weeks">
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
             <div className="grid w-full min-w-0 grid-flow-col grid-cols-12 grid-rows-7 gap-1 sm:flex-1 sm:gap-1.5">
               {data.heat.map((day, index) => {
@@ -567,7 +480,7 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Open by priority" playKey={rangeId}>
+        <Card title="Open by priority">
           <ul className="mt-4 space-y-2">
             {data.priorities.map((entry, index) => {
               const meta = PRIORITY_META[entry.level]
@@ -598,7 +511,7 @@ export default function Analytics({
         </Card>
       </div>
 
-      <Card title="What I notice" className="mt-5" playKey={rangeId}>
+      <Card title="What I notice" className="mt-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <ul className="mt-1 min-w-0 flex-1 space-y-2">
             {data.insights.length ? (
