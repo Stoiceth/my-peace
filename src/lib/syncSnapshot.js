@@ -13,6 +13,7 @@ export const SYNC_KEYS = [
 
 export const SYNC_STAMP_KEY = 'agenda-sync-stamp'
 export const SYNC_HASH_KEY = 'agenda-sync-hash'
+export const SYNC_OWNER_KEY = 'agenda-sync-owner'
 
 export function readSnapshot() {
   const values = {}
@@ -20,6 +21,17 @@ export function readSnapshot() {
     values[key] = localStorage.getItem(key)
   })
   return values
+}
+
+// Remove every synced item plus the sync bookkeeping. Used when an account
+// signs out or when the local copy belongs to a different account.
+export function clearSnapshot() {
+  SYNC_KEYS.forEach((key) => {
+    localStorage.removeItem(key)
+  })
+  localStorage.removeItem(SYNC_STAMP_KEY)
+  localStorage.removeItem(SYNC_HASH_KEY)
+  localStorage.removeItem(SYNC_OWNER_KEY)
 }
 
 export function snapshotHash(values) {

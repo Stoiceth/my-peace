@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { getSupabase, isSyncConfigured } from '../lib/supabase'
 import {
   applySnapshot,
+  clearSnapshot,
   hasLocalData,
   mergeSnapshot,
   readSnapshot,
   snapshotHash,
   SYNC_HASH_KEY,
+  SYNC_KEYS,
+  SYNC_OWNER_KEY,
   SYNC_STAMP_KEY,
 } from '../lib/syncSnapshot'
 
@@ -39,6 +42,7 @@ export default function useCloudSync() {
 
   const hashRef = useRef(localStorage.getItem(SYNC_HASH_KEY))
   const stampRef = useRef(localStorage.getItem(SYNC_STAMP_KEY))
+  const ownerRef = useRef(localStorage.getItem(SYNC_OWNER_KEY))
   const pushTimerRef = useRef(null)
   const pullingRef = useRef(false)
 
@@ -85,7 +89,28 @@ export default function useCloudSync() {
     return data
   }, [])
 
-  const pullRemote = useCallback((row) => {
+  // A missing signed-in session must not leave a previous account's synced
+  // data behind on the device. Local-only data (never synced) is untouched.
+  useEffect(() => {
+    if (!isSyncConfigured || !authReady || session) return
+    const hasMeta = Boolean(
+      localStorage.getItem(SYNC_OWNER_KEY) ||
+        localStorage.getItem(SYNC_STAMP_KEY) ||
+        localStorage.getItem(SYNC_HASH_KEY)
+    )
+    if (!hasMeta) return
+    const hadData = SYNC_KEYS.some(
+      (key) => localStorage.getItem(key) !== null
+    )
+    clearSnapshot()
+    hashRef.current = null
+    stampRef.current = null
+    ownerRef.current = null
+    setLastSynced(null)
+    if (hadData) window.location.reload()
+  }, [authReady, session])
+
+  const pullRemote = useCallback((row, uid) => {
     if (pullingRef.current) return
     pullingRef.current = true
     applySnapshot(row.data?.values ?? {})
@@ -94,11 +119,17 @@ export default function useCloudSync() {
     const hash = snapshotHash(readSnapshot())
     hashRef.current = hash
     localStorage.setItem(SYNC_HASH_KEY, hash)
+    ownerRef.current = uid
+    localStorage.setItem(SYNC_OWNER_KEY, uid)
     window.location.reload()
   }, [])
 
   const pushLocal = useCallback(async (uid, { force = false } = {}) => {
     if (!uid) return false
+    // Never upload a copy that belongs to another account, and never upload
+    // leftover synced data whose owner has not been confirmed yet.
+    if (ownerRef.current && ownerRef.current !== uid) return false
+    if (!ownerRef.current && stampRef.current) return false
     const values = readSnapshot()
     const hash = snapshotHash(values)
     if (!force && hash === hashRef.current) return false
@@ -121,8 +152,10 @@ export default function useCloudSync() {
 
     hashRef.current = hash
     stampRef.current = stamp
+    ownerRef.current = uid
     localStorage.setItem(SYNC_HASH_KEY, hash)
     localStorage.setItem(SYNC_STAMP_KEY, stamp)
+    localStorage.setItem(SYNC_OWNER_KEY, uid)
     setLastSynced(stamp)
     setError(null)
     return true
@@ -136,8 +169,41 @@ export default function useCloudSync() {
     ;(async () => {
       setSyncing(true)
       try {
+        const owner = localStorage.getItem(SYNC_OWNER_KEY)
+
+        // This device holds a different account's data. Wipe it and boot
+        // clean for whoever is signing in now.
+        if (owner && owner !== userId) {
+          clearSnapshot()
+          hashRef.current = null
+          stampRef.current = null
+          ownerRef.current = null
+          window.location.reload()
+          return
+        }
+
+        // Copies saved before account ownership was tracked may belong to
+        // whoever used the app last, so only this account's cloud snapshot
+        // is trusted for them.
+        const legacySynced = !owner && Boolean(stampRef.current)
+
         const row = await fetchRemote(userId)
         if (cancelled) return
+
+        if (legacySynced) {
+          if (row) {
+            pullRemote(row, userId)
+            return
+          }
+          clearSnapshot()
+          hashRef.current = null
+          stampRef.current = null
+          ownerRef.current = null
+          await pushLocal(userId, { force: true })
+          if (cancelled) return
+          window.location.reload()
+          return
+        }
 
         if (row) {
           const remoteAt = new Date(row.updated_at).getTime()
@@ -161,7 +227,7 @@ export default function useCloudSync() {
           }
 
           if (remoteAt > localAt + CLOCK_SLACK_MS) {
-            pullRemote(row)
+            pullRemote(row, userId)
             return
           }
         }
@@ -225,7 +291,7 @@ export default function useCloudSync() {
 
         if (remoteAt > localAt + CLOCK_SLACK_MS) {
           setSyncing(true)
-          pullRemote(row)
+          pullRemote(row, userId)
         }
       } catch (err) {
         if (!cancelled) setError(err.message)
@@ -283,10 +349,32 @@ export default function useCloudSync() {
   const signOut = useCallback(async () => {
     const supabase = await getSupabase()
     if (!supabase) return
-    await supabase.auth.signOut()
+
+    // Flush any edit made in the last moments before wiping this device.
+    clearTimeout(pushTimerRef.current)
+    if (userId) {
+      try {
+        await pushLocal(userId)
+      } catch {
+        // still sign out even if the final push could not run
+      }
+      clearTimeout(pushTimerRef.current)
+    }
+
+    const { error: signOutError } = await supabase.auth.signOut()
+    if (signOutError) {
+      await supabase.auth.signOut({ scope: 'local' })
+    }
+
+    clearSnapshot()
+    hashRef.current = null
+    stampRef.current = null
+    ownerRef.current = null
     setSession(null)
+    setLastSynced(null)
     setError(null)
-  }, [])
+    window.location.reload()
+  }, [userId, pushLocal])
 
   const syncNow = useCallback(async () => {
     if (!userId) return
@@ -306,7 +394,7 @@ export default function useCloudSync() {
         ? new Date(stampRef.current).getTime()
         : 0
       if (remoteAt > localAt + CLOCK_SLACK_MS) {
-        pullRemote(row)
+        pullRemote(row, userId)
         return
       }
       await pushLocal(userId, { force: true })

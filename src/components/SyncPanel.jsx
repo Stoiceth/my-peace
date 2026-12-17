@@ -257,7 +257,9 @@ export default function SyncPanel({
 
               <p className="text-xs leading-relaxed text-wine-600">
                 Changes save to the cloud within a couple of seconds. The other
-                device picks them up when it comes back into view.
+                device picks them up when it comes back into view. Signing out
+                clears this device&rsquo;s copy &mdash; your data stays safe in
+                the cloud.
               </p>
 
               {error && (
