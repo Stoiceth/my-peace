@@ -103,25 +103,11 @@ export default function StudyHub({
 
   return (
     <div>
-      <div className="sticky top-2 z-30 mb-5 flex items-center gap-2">
-        {onExit && (
-          <button
-            type="button"
-            onClick={onExit}
-            aria-label="Leave Study Hub and return to My Peace"
-            title="Back to My Peace"
-            className="glass fx-rise flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-wine-700 transition-colors hover:bg-white/55 sm:h-10 sm:w-auto sm:gap-1 sm:px-3"
-          >
-            <BackIcon />
-            <span className="hidden text-xs font-semibold sm:inline">
-              My Peace
-            </span>
-          </button>
-        )}
+      <div className="sticky top-2 z-30 mb-5 flex">
         <div
           role="group"
           aria-label="Switch between Study Hub sections"
-          className="glass fx-rise flex min-w-0 flex-1 items-center gap-1 rounded-full p-1.5 sm:w-auto sm:flex-none"
+          className="glass fx-rise flex w-full max-w-md items-center gap-1 rounded-full p-1.5 sm:w-auto"
         >
           {TABS.map(({ id, label, icon: Icon }) => {
             const selected = active.id === id
@@ -149,9 +135,23 @@ export default function StudyHub({
 
       <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
-            Study Hub
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
+              Study Hub
+            </p>
+            {onExit && (
+              <button
+                type="button"
+                onClick={onExit}
+                aria-label="Leave Study Hub and return to My Peace"
+                title="Back to My Peace"
+                className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream-200/70 transition-colors hover:border-white/45 hover:bg-white/15 hover:text-cream-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-cream-100/50"
+              >
+                <BackIcon className="h-3 w-3" />
+                My Peace
+              </button>
+            )}
+          </div>
           <h1 className="mt-2 font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
             {active.title}
           </h1>
