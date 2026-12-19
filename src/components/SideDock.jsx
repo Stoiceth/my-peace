@@ -125,7 +125,9 @@ const STUDY_TABS = [
 ]
 
 // Home and Study Hub travel as a horizontal pair. The active universe sits
-// first, so the two exchange places on every switch between dimensions.
+// first, so the two exchange places on every switch between dimensions. The
+// second one stays tucked in at the original dock width and slides out when
+// the dock is hovered or focused.
 function HomeStudyPair({ view, onNavigate, compact = false }) {
   const entries =
     view === 'study'
@@ -133,18 +135,37 @@ function HomeStudyPair({ view, onNavigate, compact = false }) {
       : [HOME_ENTRY, STUDY_ENTRY]
   return (
     <div className="flex items-center">
-      {entries.map(({ id, label, icon: Icon }, index) => (
-        <DockButton
-          key={id}
-          label={label}
-          onClick={() => onNavigate(id)}
-          active={view === id}
-          delay={80 + index * 40}
-          compact={compact}
-        >
-          <Icon />
-        </DockButton>
-      ))}
+      {entries.map(({ id, label, icon: Icon }, index) =>
+        index === 0 ? (
+          <DockButton
+            key={id}
+            label={label}
+            onClick={() => onNavigate(id)}
+            active={view === id}
+            delay={80}
+            compact={compact}
+          >
+            <Icon />
+          </DockButton>
+        ) : (
+          <div
+            key={id}
+            className="max-w-12 overflow-hidden opacity-100 transition-[max-width,opacity] duration-300 ease-out motion-reduce:transition-none xl:max-w-0 xl:opacity-0 xl:group-hover/dock:max-w-12 xl:group-hover/dock:opacity-100 xl:group-focus-within/dock:max-w-12 xl:group-focus-within/dock:opacity-100"
+          >
+            <div className="flex pl-1">
+              <DockButton
+                label={label}
+                onClick={() => onNavigate(id)}
+                active={view === id}
+                delay={120}
+                compact={compact}
+              >
+                <Icon />
+              </DockButton>
+            </div>
+          </div>
+        )
+      )}
     </div>
   )
 }
@@ -152,7 +173,7 @@ function HomeStudyPair({ view, onNavigate, compact = false }) {
 const DOCK_POSITION =
   'fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2'
 const DOCK_SHELL =
-  'glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col'
+  'group/dock glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col'
 
 function DockButton({ label, onClick, active, children, delay = 0, compact = false }) {
   return (
