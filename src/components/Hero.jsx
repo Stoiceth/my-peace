@@ -134,8 +134,7 @@ export default function Hero({
           </span>
         </h1>
         <p className="mt-4 max-w-xl text-sm leading-relaxed text-cream-200/80">
-          Your agenda, your notes, the faces that keep you going, and a small
-          hourglass for the work that deserves your whole attention.
+          Tasks, notes, your people, and a small hourglass for focus.
         </p>
 
         <div className="mt-6 flex flex-wrap gap-2">
@@ -144,21 +143,21 @@ export default function Hero({
             onClick={() => onNavigate('focus')}
             className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-wine-500 to-wine-700 px-5 py-2.5 text-sm font-semibold text-cream-50 shadow-[0_16px_34px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] transition-transform hover:-translate-y-0.5"
           >
-            Start focusing
+            Start focus
           </button>
           <button
             type="button"
             onClick={() => onNavigate('notes')}
             className="rounded-full border border-white/40 bg-cream-100/90 px-5 py-2.5 text-sm font-medium text-wine-800 backdrop-blur-md transition-colors hover:bg-cream-50"
           >
-            Write a note
+            New note
           </button>
           <button
             type="button"
             onClick={() => onNavigate('agenda')}
             className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-medium text-cream-100/90 transition-colors hover:bg-white/10"
           >
-            Open agenda
+            Agenda
           </button>
         </div>
       </section>
@@ -183,7 +182,7 @@ export default function Hero({
               onClick={() => onNavigate('agenda')}
               className="rounded-full border border-white/70 bg-white/40 px-3 py-1.5 text-xs font-medium text-wine-700 transition-colors hover:bg-white/70"
             >
-              Open calendar
+              Calendar
             </button>
           </div>
 
@@ -259,7 +258,7 @@ export default function Hero({
             ))}
             {!next.length && !doneToday.length && (
               <li className="rounded-xl border border-dashed border-wine-400/30 px-3 py-6 text-center text-xs text-wine-600">
-                Nothing scheduled ahead. A clear horizon.
+                A clear horizon.
               </li>
             )}
           </ul>
@@ -272,12 +271,10 @@ export default function Hero({
                 Focus
               </p>
               <h2 className="mt-1 font-serif text-2xl font-semibold leading-tight text-wine-900">
-                {todayMinutes > 0 ? `${todayMinutes} minutes` : 'A fresh hour'}
+                {todayMinutes > 0 ? `${todayMinutes} minutes` : 'No focus yet'}
               </h2>
               <p className="mt-1 text-xs text-wine-700">
-                {todayMinutes > 0
-                  ? 'given to the work today'
-                  : 'nothing measured yet today'}
+                {todayMinutes > 0 ? 'focused today' : 'nothing yet today'}
               </p>
             </div>
             <Hourglass
@@ -292,7 +289,7 @@ export default function Hero({
               onClick={() => onNavigate('focus')}
               className="w-full rounded-full border border-wine-600/25 bg-wine-600/10 py-2 text-xs font-semibold text-wine-800 transition-colors hover:bg-wine-600/20"
             >
-              Turn the hourglass
+              Focus now
             </button>
           </div>
         </section>
@@ -327,7 +324,7 @@ export default function Hero({
             </button>
           ) : (
             <p className="mt-3 text-xs leading-relaxed text-wine-600">
-              No notes yet. A thought worth keeping deserves a page.
+              No notes yet. Write one.
             </p>
           )}
         </section>
@@ -368,7 +365,7 @@ export default function Hero({
             </button>
           ) : (
             <p className="mt-3 text-xs leading-relaxed text-wine-600">
-              Add a photo of your people — the reason the work matters.
+              Add a photo of your people.
             </p>
           )}
 

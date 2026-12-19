@@ -58,7 +58,7 @@ export default function SyncPanel({
     if (result?.needsConfirm) {
       setMessage({
         tone: 'info',
-        text: 'Check your inbox to confirm the account, then sign in here.',
+        text: 'Check your inbox to confirm, then sign in.',
       })
     } else if (result?.error) {
       setMessage({ tone: 'error', text: result.error })
@@ -115,8 +115,7 @@ export default function SyncPanel({
                 Sync is almost ready.
               </p>
               <p>
-                This build is missing its Supabase keys, so every device is
-                still separate. Add these to your environment and redeploy:
+                Add these to your environment and redeploy:
               </p>
               <ul className="space-y-1.5 rounded-2xl border border-white/60 bg-white/35 p-4 font-mono text-[11px] text-wine-800">
                 <li>VITE_SUPABASE_URL</li>
@@ -124,7 +123,7 @@ export default function SyncPanel({
               </ul>
               <p className="text-xs text-wine-600">
                 Run <code className="rounded bg-white/60 px-1">supabase/schema.sql</code>{' '}
-                in the Supabase SQL editor first so the snapshots table exists.
+                in Supabase first to create the snapshots table.
               </p>
             </div>
           )}
@@ -132,9 +131,8 @@ export default function SyncPanel({
           {configured && !session && (
             <form onSubmit={submit} className="space-y-4">
               <p className="text-sm leading-relaxed text-wine-700">
-                Sign in with the same account on your phone and this PC. Tasks,
-                notes, quotes, photos, focus sessions and trash will travel
-                between them.
+                Sign in on your phone and this PC to sync tasks, notes, quotes,
+                photos, focus sessions and trash.
               </p>
 
               <div className="flex gap-1.5">
@@ -225,8 +223,8 @@ export default function SyncPanel({
               </button>
 
               <p className="text-[11px] leading-relaxed text-wine-600">
-                The first time a device signs in, anything it already holds is
-                combined with your cloud copy — neither side is thrown away.
+                On first sign-in, local data merges with your cloud copy. Nothing
+                is lost.
               </p>
             </form>
           )}
@@ -256,10 +254,8 @@ export default function SyncPanel({
               </div>
 
               <p className="text-xs leading-relaxed text-wine-600">
-                Changes save to the cloud within a couple of seconds. The other
-                device picks them up when it comes back into view. Signing out
-                clears this device&rsquo;s copy &mdash; your data stays safe in
-                the cloud.
+                Changes sync within seconds. Signing out clears this device;
+                your data stays in the cloud.
               </p>
 
               {error && (

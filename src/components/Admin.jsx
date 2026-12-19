@@ -120,8 +120,7 @@ export default function Admin({
             People &amp; sync
           </h1>
           <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-            A private list of everyone who turned on cloud sync. Only admin
-            accounts can open this page.
+            Everyone using cloud sync. Admins only.
           </p>
         </div>
         <button
@@ -202,8 +201,7 @@ export default function Admin({
             className="fx-rise mt-4 rounded-2xl border border-dashed border-wine-400/30 bg-white/15 px-4 py-10 text-center text-sm text-wine-600"
             style={{ '--fx-delay': '120ms' }}
           >
-            No cloud accounts yet. When someone creates an account from the
-            cloud icon, they will show up here.
+            No cloud accounts yet. New accounts appear here.
           </p>
         ) : (
           <ul className="fx-stagger mt-4 space-y-3">
@@ -282,7 +280,7 @@ export default function Admin({
                       </>
                     ) : (
                       <span className="rounded-full border border-dashed border-wine-400/30 px-2.5 py-1 text-[10px] text-wine-600">
-                        Hasn’t synced any data yet
+                        No synced data yet
                       </span>
                     )}
                   </div>
@@ -297,9 +295,8 @@ export default function Admin({
         className="fx-rise mt-5 px-1 text-[11px] leading-relaxed text-cream-200/70"
         style={{ '--fx-delay': '160ms' }}
       >
-        “Last sign-in” is when the account last signed in, and “last sync” is
-        when its data last changed. Neither means the person is online right
-        now. Local-only use without an account never appears here.
+        “Last sign-in” and “last sync” are timestamps, not live presence.
+        Local-only use never appears here.
       </p>
     </div>
   )

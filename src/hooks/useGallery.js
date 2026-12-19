@@ -66,7 +66,7 @@ export function useGallery() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(images))
     } catch {
-      setError('That picture was too large to keep. Try a smaller one.')
+      setError('That picture is too large. Try a smaller one.')
     }
   }, [images])
 

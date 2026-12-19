@@ -56,8 +56,8 @@ export default function Motivation({
               Reasons to keep going
             </h1>
             <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-              A wall of small reminders and the faces behind them. Add your own
-              words, or a photo of the people who make the work worth it.
+              A wall of reminders and the faces behind them. Add your own words
+              or a photo.
             </p>
           </div>
         </header>
@@ -79,7 +79,7 @@ export default function Motivation({
               </button>
             )}
             <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-600">
-              {quotes.length} notes
+              {quotes.length} quote{quotes.length === 1 ? '' : 's'}
             </span>
           </div>
         </div>
@@ -138,7 +138,7 @@ export default function Motivation({
           <input
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder="Add a line that keeps you going…"
+            placeholder="Add a line…"
             aria-label="New quote"
             className="field min-w-0 flex-1 py-2 text-sm"
           />
@@ -159,7 +159,7 @@ export default function Motivation({
               Our people
             </h2>
             <p className="mt-1 text-xs text-wine-700">
-              The class, the team, the ones who cheer you on.
+              The ones who cheer you on.
             </p>
           </div>
           <button
@@ -192,8 +192,7 @@ export default function Motivation({
               No photos yet.
             </p>
             <p className="mt-1 text-xs text-wine-600">
-              Add your class picture, a team photo, or a place that reminds you
-              why you are working.
+              Add a photo of your people or a place that matters.
             </p>
           </div>
         ) : (
@@ -247,7 +246,7 @@ export default function Motivation({
                 <input
                   value={captionDraft}
                   onChange={(event) => setCaptionDraft(event.target.value)}
-                  placeholder="Why this picture matters"
+                  placeholder="Why this matters"
                   className="field py-2 text-sm tracking-normal"
                 />
               </label>

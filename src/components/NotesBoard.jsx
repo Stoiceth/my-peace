@@ -115,8 +115,8 @@ export default function NotesBoard({
               The board
             </h1>
             <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-              Loose thoughts, lists, and little reminders. {botName} can read them, and
-              one tap turns a note into agenda tasks.
+              Loose thoughts and reminders. {botName} can read them, and one tap
+              turns a note into tasks.
             </p>
           </div>
           <p className="rounded-full border border-white/25 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-cream-200/70">
@@ -129,7 +129,7 @@ export default function NotesBoard({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 text-xs text-cream-100 backdrop-blur-md">
           <span>
             Added {organized.count} task{organized.count === 1 ? '' : 's'} from
-            “{organized.title}” to your agenda.
+            “{organized.title}”.
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -194,7 +194,7 @@ export default function NotesBoard({
         <textarea
           value={body}
           onChange={(event) => setBody(event.target.value)}
-          placeholder="Write it down before it slips away…"
+          placeholder="Write it down…"
           aria-label="Note body"
           rows={3}
           className="field mt-2 w-full resize-y py-2 text-sm leading-relaxed"
@@ -219,7 +219,7 @@ export default function NotesBoard({
             The board is empty.
           </p>
           <p className="mt-2 text-sm text-cream-200/70">
-            Write the first note above — {botName} will be able to read it.
+            Write the first note above.
           </p>
         </div>
       ) : (
@@ -461,7 +461,7 @@ export default function NotesBoard({
               </h2>
               <p className="mt-1 text-xs text-wine-700">
                 {parsed.length
-                  ? `${parsed.length} task${parsed.length === 1 ? '' : 's'} found. Dates, priorities and repeats are read from your lines.`
+                  ? `${parsed.length} task${parsed.length === 1 ? '' : 's'} found from your lines.`
                   : 'Nothing to organize yet. Write one task per line.'}
               </p>
             </div>

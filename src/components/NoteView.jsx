@@ -156,7 +156,7 @@ export default function NoteView({
           <textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            placeholder="Write it down before it slips away…"
+            placeholder="Write it down…"
             aria-label="Note body"
             autoFocus={!note.title}
             className="mt-3 min-h-[15rem] w-full resize-none border-none bg-transparent text-[15px] leading-relaxed text-wine-800 placeholder:text-wine-400/50 focus:outline-none sm:min-h-[20rem] sm:text-base"

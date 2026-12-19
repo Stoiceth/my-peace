@@ -165,8 +165,7 @@ export default function KeepPanel({
           {tab === 'archive' ? (
             archives.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-wine-400/30 bg-white/20 px-4 py-10 text-center text-xs leading-relaxed text-wine-600">
-                Nothing archived. Archive a note or a task to keep it out of the
-                way without losing it.
+                Nothing archived. Archive a note or task to set it aside.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -209,7 +208,7 @@ export default function KeepPanel({
           ) : trashEntries.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-wine-400/30 bg-white/20 px-4 py-10 text-center text-xs leading-relaxed text-wine-600">
               Trash is empty. Deleted tasks and notes rest here for {TRASH_DAYS}{' '}
-              days before they disappear for good.
+              days.
             </p>
           ) : (
             <>

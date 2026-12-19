@@ -74,7 +74,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
     reader.onload = () => {
       const dataUrl = String(reader.result ?? '')
       if (!saveCustomSound(dataUrl)) {
-        setSoundError('That sound is too large to keep. Try a smaller one.')
+        setSoundError('That sound is too large. Try a smaller one.')
         return
       }
       setCustomSound(dataUrl)
@@ -136,8 +136,8 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
           A little time, held gently
         </h1>
         <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-          Pick a task, turn the hourglass, and give one thing your full attention.
-          Every finished session is added to your day.
+          Pick a task, turn the hourglass, and give one thing your full
+          attention. Sessions are saved to your day.
         </p>
       </header>
 
@@ -173,7 +173,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
 
             <p className="mt-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-wine-600">
               {finished
-                ? 'Time is up — pause and breathe'
+                ? 'Time is up — breathe'
                 : running
                   ? `Focusing${activeTask ? ` on “${activeTask.title}”` : ''}`
                   : activeTask
@@ -385,7 +385,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
             )}
 
             <label className="mt-4 flex flex-col gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-wine-700">
-              Task to focus on
+              Focus on
               <select
                 value={selectedTask}
                 onChange={(event) => selectTask(event.target.value)}
@@ -409,8 +409,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
                 </h2>
                 <p className="mt-1 text-xs text-wine-700">
                   {todaySessions.length} session
-                  {todaySessions.length === 1 ? '' : 's'} · {todayMinutes} minute
-                  {todayMinutes === 1 ? '' : 's'} of focus
+                  {todaySessions.length === 1 ? '' : 's'} · {todayMinutes} min focus
                 </p>
               </div>
               <span className="rounded-full border border-white/60 bg-white/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-700">
@@ -442,7 +441,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
               ))}
               {!todaySessions.length && (
                 <li className="rounded-2xl border border-dashed border-wine-400/30 bg-white/20 px-4 py-8 text-center text-xs text-wine-600">
-                  No sessions yet today. The first one is the hardest.
+                  No sessions yet today. Start with one.
                 </li>
               )}
             </ul>

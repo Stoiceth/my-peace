@@ -202,19 +202,19 @@ export function buildAnalytics({
     insights.push(
       `${plural(overdue.length, 'task')} ${
         overdue.length === 1 ? 'is' : 'are'
-      } overdue. Reschedule or clear them so they stop weighing on you.`
+      } overdue. Reschedule or clear them.`
     )
   }
   if (rate !== null && rate < 50 && dueInRange.length >= 3) {
     insights.push(
-      `You finish about ${rate}% of what is due. Smaller tasks or earlier reminders could help.`
+      `You finish about ${rate}% of due tasks. Smaller tasks or earlier reminders help.`
     )
   } else if (rate !== null && rate >= 80) {
-    insights.push(`${rate}% of due tasks are done. That is a strong rhythm.`)
+    insights.push(`${rate}% of due tasks done. Strong rhythm.`)
   }
   if (focusMinutes === 0) {
     insights.push(
-      'No focus sessions in this range. One 25-minute block is enough to start.'
+      'No focus sessions in this range. Start with one 25-minute block.'
     )
   } else if (focusMinutes >= days * 20) {
     insights.push(
@@ -228,9 +228,9 @@ export function buildAnalytics({
   }
   if (busiestDay && busiestDay.average > 0) {
     insights.push(
-      `${busiestDay.label} is your busiest day (${busiestDay.average.toFixed(
+      `${busiestDay.label} is your busiest day — ${busiestDay.average.toFixed(
         1
-      )} tasks done on average).`
+      )} tasks a day.`
     )
   }
   if (dueToday.length >= 5) {

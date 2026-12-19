@@ -121,7 +121,7 @@ export default function FloatingStoiz({ onOpen, hidden = false }) {
               clearTimeout(timerRef.current)
             }}
             tabIndex={expanded ? 0 : -1}
-            placeholder={`Ask ${botName} anything…`}
+            placeholder={`Ask ${botName}…`}
             aria-label={`Ask ${botName}, your agenda keeper`}
             className="min-w-0 flex-1 bg-transparent text-[13px] text-wine-900 placeholder:text-wine-500/70 focus:outline-none"
           />

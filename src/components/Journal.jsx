@@ -9,7 +9,7 @@ const TABS = [
     eyebrow: 'Notes & Motivation',
     title: 'The board',
     copy: (botName) =>
-      `Loose thoughts, lists, and little reminders. ${botName} can read them, and one tap turns a note into agenda tasks.`,
+      `Loose thoughts and reminders. ${botName} can read them, and one tap turns a note into tasks.`,
     count: ({ notes }) => `${notes} note${notes === 1 ? '' : 's'}`,
   },
   {
@@ -19,7 +19,7 @@ const TABS = [
     eyebrow: 'Notes & Motivation',
     title: 'Reasons to keep going',
     copy: () =>
-      'A wall of small reminders and the faces behind them. Add your own words, or a photo of the people who make the work worth it.',
+      'A wall of reminders and the faces behind them. Add your own words or a photo.',
     count: ({ quotes, photos }) =>
       `${quotes} quote${quotes === 1 ? '' : 's'} · ${photos} photo${photos === 1 ? '' : 's'}`,
   },

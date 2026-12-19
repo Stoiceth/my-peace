@@ -250,8 +250,8 @@ export default function Analytics({
             Steady by the numbers
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-cream-200/80">
-            What your tasks, deadlines and focus time say about your days.
-            Everything is counted here, on this device.
+            What your tasks, deadlines and focus time say about your days —
+            counted on this device.
           </p>
         </div>
 
@@ -278,7 +278,7 @@ export default function Analytics({
         <Stat
           label="Completed"
           value={data.completed}
-          hint={`${data.created} created in range`}
+          hint={`${data.created} created`}
         />
         <Stat
           label="Focus time"
@@ -290,7 +290,7 @@ export default function Analytics({
           value={data.rate === null ? '–' : `${data.rate}%`}
           hint={
             data.dueInRange
-              ? `${data.dueDone}/${data.dueInRange} due tasks done`
+              ? `${data.dueDone}/${data.dueInRange} due done`
               : 'nothing due yet'
           }
         />
@@ -364,7 +364,7 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Weekly rhythm" hint="tasks done by weekday">
+        <Card title="Weekly rhythm" hint="by weekday">
           <div className="mt-4 flex h-24 items-end gap-2" aria-hidden="true">
             {data.weekday.map((day, index) => {
               const max = Math.max(1, ...data.weekday.map((entry) => entry.completed))
@@ -398,7 +398,7 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Next 7 days" hint="open tasks due">
+        <Card title="Next 7 days" hint="open tasks">
           <div className="mt-4 space-y-1.5">
             {data.workload.map((day, index) => {
               const total = day.open + day.done
@@ -527,8 +527,7 @@ export default function Analytics({
               ))
             ) : (
               <li className="fx-rise text-xs text-wine-600">
-                Nothing stands out yet. Add a few tasks and a focus session and
-                the observations will appear here.
+                Nothing stands out yet. Add tasks and a focus session.
               </li>
             )}
           </ul>
@@ -554,7 +553,7 @@ export default function Analytics({
           style={{ '--fx-delay': '200ms' }}
         >
           {data.extra.notes} notes · {data.extra.images} photos ·{' '}
-          {data.extra.quotes} quotes in your space
+          {data.extra.quotes} quotes
         </p>
       </Card>
     </div>

@@ -27,7 +27,7 @@ function welcome(tasks, today, name = '', botName = 'Stoiz') {
   const hello = `Hi${name ? `, ${name}` : ''}, I'm ${botName}`
 
   if (!tasks.length) {
-    return `${hello} — your agenda keeper. I can read your notes, organize them, and keep your day in view. What can I do for you?`
+    return `${hello} — your agenda keeper. I can read and organize your notes and keep your day in view.`
   }
 
   const bits = []
@@ -35,7 +35,7 @@ function welcome(tasks, today, name = '', botName = 'Stoiz') {
   if (late) bits.push(`${late} overdue`)
   return `${hello} — your agenda keeper. ${
     bits.length ? `You have ${bits.join(' and ')}.` : 'Your agenda is clear.'
-  } I can also read and organize your notes. Ask me anything.`
+  } I can read and organize your notes too.`
 }
 
 export default function AiAssistant({
@@ -254,7 +254,7 @@ export default function AiAssistant({
           </button>
         </div>
         <p className="mt-2 px-2 text-[9px] uppercase tracking-[0.16em] text-cream-200/35">
-          Reads this browser&apos;s task list · nothing leaves it
+          Local only · nothing leaves this browser
         </p>
       </form>
     </aside>

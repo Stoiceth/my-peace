@@ -156,11 +156,11 @@ const PANEL_TITLES = {
 }
 
 const EMPTY_STATES = {
-  all: 'Nothing here yet. Add your first task above.',
+  all: 'No tasks yet. Add one above.',
   today: 'Nothing due today. Enjoy the calm.',
-  upcoming: 'No upcoming tasks scheduled.',
-  overdue: 'No overdue tasks. Nice work.',
-  done: 'No completed tasks yet.',
+  upcoming: 'Nothing coming up.',
+  overdue: 'Nothing overdue.',
+  done: 'Nothing completed yet.',
 }
 
 function formatLongDate(key) {
@@ -514,7 +514,7 @@ export default function App() {
         <header className="fx-stagger mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
-              Daily edit
+              Agenda
             </p>
             <h1 className="font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
               Your day
@@ -848,7 +848,7 @@ export default function App() {
         )}
 
         <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-cream-200/50">
-          Made for slow, beautiful days
+          Made for slow days
         </footer>
         </ViewShell>
       </div>

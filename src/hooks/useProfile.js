@@ -45,7 +45,7 @@ export function useProfile() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(profile))
       }
     } catch {
-      setError('That photo is too large to keep. Try a smaller one.')
+      setError('That photo is too large. Try a smaller one.')
     }
   }, [profile])
 

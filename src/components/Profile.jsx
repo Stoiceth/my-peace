@@ -62,7 +62,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
 
   function save() {
     onSave({ name: name.trim(), about: about.trim(), image })
-    flash(`Saved. ${botName} will remember this about you.`)
+    flash(`Saved. ${botName} will remember.`)
   }
 
   async function pickPhoto(event) {
@@ -72,7 +72,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
     try {
       const src = await prepareImage(file, 320, 0.8)
       setImage(src)
-      flash('Photo ready. Press save to keep it.')
+      flash('Photo ready. Save to keep it.')
     } catch (err) {
       flash(err.message || 'That photo could not be read.')
     }
@@ -89,8 +89,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
             Your profile
           </h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-cream-200/80">
-            A little about you, kept on this device. {botName} reads it so its
-            answers sound like they know you.
+            Kept on this device. {botName} uses it to know you.
           </p>
         </div>
         {profile.updatedAt && (
@@ -168,7 +167,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
               onChange={(event) => setAbout(event.target.value)}
               rows={6}
               maxLength={2000}
-              placeholder={`Tell ${botName} who you are: what you do, what you're studying, what you care about, how you like to be helped…`}
+              placeholder={`Tell ${botName} about you: work, studies, what you care about…`}
               className="field mt-1.5 w-full resize-y font-sans text-sm leading-relaxed tracking-normal"
             />
           </label>
@@ -237,10 +236,10 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
           </h2>
           <ul className="fx-stagger mt-3 space-y-2 text-xs leading-relaxed text-wine-700">
             {[
-              'Your profile: name, photo and about you',
-              'Tasks, with dates, times and priorities',
-              'Notes, including the full text',
-              'Quotes on the motivation wall',
+              'Your name, photo and about you',
+              'Tasks, dates, times and priorities',
+              'Notes, full text',
+              'Motivation quotes',
               'Focus sessions and photo count',
               'Archive and trash',
             ].map((line) => (
@@ -251,8 +250,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
             ))}
           </ul>
           <p className="mt-4 rounded-xl border border-wine-600/10 bg-white/30 px-3 py-2.5 text-[11px] leading-relaxed text-wine-600">
-            Everything stays in this browser. Nothing is sent anywhere unless
-            you turn on cloud sync.
+            Stays in this browser unless you turn on cloud sync.
           </p>
         </aside>
       </div>
@@ -263,7 +261,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
             Your space
           </h2>
           <p className="text-[11px] text-wine-500">
-            Changes apply right away.
+            Applies instantly.
           </p>
         </div>
 
@@ -273,7 +271,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
               Accent color
             </h3>
             <p className="mt-1 text-[11px] leading-relaxed text-wine-500">
-              Recolors the app. The cream and glass stay the same.
+              Recolors the app. Cream and glass stay.
             </p>
             <div className="fx-stagger mt-3 flex flex-wrap items-center gap-2">
               <label
@@ -316,7 +314,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
                 disabled={!profile.accent}
                 className="rounded-full border border-wine-600/20 px-2.5 py-1.5 text-[11px] font-medium text-wine-600 transition-colors hover:bg-white/60 hover:text-wine-900 disabled:cursor-default disabled:opacity-40"
               >
-                Reset to default
+                Reset
               </button>
             </div>
           </div>
@@ -326,7 +324,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
               {botName}'s look
             </h3>
             <p className="mt-1 text-[11px] leading-relaxed text-wine-500">
-              Anyone can make the keeper their own.
+              Make the keeper your own.
             </p>
             <div className="mt-3 flex items-start gap-3">
               <span className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl bg-wine-600/10">
@@ -403,7 +401,7 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
               Assistant name
             </h3>
             <p className="mt-1 text-[11px] leading-relaxed text-wine-500">
-              What you want to call the keeper. Defaults to Stoiz.
+              What you call the keeper. Defaults to Stoiz.
             </p>
             <input
               value={profile.botName ?? ''}

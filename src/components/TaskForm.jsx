@@ -213,7 +213,7 @@ export default function TaskForm({
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional details"
+              placeholder="Details"
               className="field font-sans tracking-normal"
             />
           </label>

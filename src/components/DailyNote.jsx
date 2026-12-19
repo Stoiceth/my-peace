@@ -143,7 +143,7 @@ export default function DailyNote({ quote, onContinue }) {
               </button>
 
               <p className="mt-3 text-center text-[10px] text-wine-500">
-                {formatDay(new Date())} · one note a day
+                {formatDay(new Date())}
               </p>
             </div>
           </div>

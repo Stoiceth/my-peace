@@ -194,7 +194,7 @@ export default function DayView({
                 })}
                 {!dayTasks.length && (
                   <li className="rounded-2xl border border-dashed border-wine-400/30 bg-white/20 px-4 py-12 text-center text-sm text-wine-600">
-                    A clear page. Add the first thing for this day.
+                    A clear page. Add your first task.
                   </li>
                 )}
               </ul>
@@ -205,7 +205,7 @@ export default function DayView({
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-wine-500/30 bg-white/25 py-3 text-sm font-medium text-wine-700 transition-colors hover:bg-white/50"
               >
                 <span className="text-base leading-none">+</span>
-                Add a task or note
+                Add a task
               </button>
             </>
           )}

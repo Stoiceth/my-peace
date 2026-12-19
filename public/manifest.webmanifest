@@ -1,7 +1,7 @@
 {
   "name": "My Peace",
   "short_name": "My Peace",
-  "description": "Tasks, notes, motivation and focus time — with Stoiz keeping watch.",
+  "description": "Tasks, notes, motivation and focus time, with Stoiz keeping watch.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
