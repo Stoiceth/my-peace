@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   isOverdue,
   parseDateKey,
@@ -107,7 +107,7 @@ function readDailyState() {
 // Main view shell. It remounts on every section change; `fx-run` switches
 // on just for that mount so inner card animations play once, and later
 // in-section updates or hovers stay completely still.
-function ViewShell({ viewKey, booting, children }) {
+function ViewShell({ viewKey, booting, dimension = false, children }) {
   const [running, setRunning] = useState(false)
 
   useLayoutEffect(() => {
@@ -126,7 +126,7 @@ function ViewShell({ viewKey, booting, children }) {
 
   return (
     <main
-      className={`${booting ? 'opacity-0' : 'view-enter'} ${
+      className={`${booting ? 'opacity-0' : dimension ? 'dimension-enter' : 'view-enter'} ${
         running ? 'fx-run' : ''
       }`}
     >
@@ -205,6 +205,15 @@ export default function App() {
 
   const now = new Date()
   const [view, setView] = useState(viewFromHash)
+  // Crossing between the main app and Study Hub is a dimension switch, not a
+  // plain section change, so it gets its own arrival animation.
+  const prevViewRef = useRef(view)
+  const dimensionSwitch =
+    prevViewRef.current !== view &&
+    (view === 'study' || prevViewRef.current === 'study')
+  useEffect(() => {
+    prevViewRef.current = view
+  }, [view])
   // Remembers which board inside the merged Notes & Motivation section was
   // open last, so the single dock button returns there.
   const [journalTab, setJournalTab] = useState(() =>
@@ -586,7 +595,12 @@ export default function App() {
           />
         )}
 
-        <ViewShell key={view} viewKey={view} booting={booting}>
+        <ViewShell
+          key={view}
+          viewKey={view}
+          booting={booting}
+          dimension={dimensionSwitch}
+        >
         {view === 'home' && (
           <Hero
             tasks={tasks}
@@ -902,8 +916,6 @@ export default function App() {
         {view === 'study' && (
           <StudyHub
             tab={studyTab}
-            onTab={selectStudyTab}
-            onExit={() => navigate('home')}
             study={study}
             sessions={sessions}
             timer={focusTimer}
@@ -972,6 +984,8 @@ export default function App() {
           onAssistant={() => setAssistantOpen((prev) => !prev)}
           assistantOpen={assistantOpen}
           showAdmin={admin.isAdmin}
+          studyTab={studyTab}
+          onStudyTab={selectStudyTab}
         />
       )}
 

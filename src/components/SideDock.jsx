@@ -1,7 +1,13 @@
 import PixelHead from './PixelHead'
 import { useBotName } from '../lib/profileContext'
 import { JournalIcon } from './JournalIcons'
-import { StudyIcon } from './StudyHubIcons'
+import {
+  CardsIcon,
+  FocusIcon,
+  PlanIcon,
+  StudyIcon,
+  StudyNotesIcon,
+} from './StudyHubIcons'
 
 function HomeIcon() {
   return (
@@ -106,10 +112,21 @@ const NAV = [
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
 
-// Study Hub is tucked under Home: hovering (or focusing) the Home slot on the
-// vertical dock reveals it, while the horizontal mobile dock keeps it open
-// because touch screens have no hover.
+// Study Hub is its own universe with its own dock, so the main dock keeps a
+// single entry for it, tucked under Home on the vertical layout.
 const STUDY_ENTRY = { id: 'study', label: 'Study Hub', icon: StudyIcon }
+
+const STUDY_TABS = [
+  { id: 'plan', label: 'Plan', icon: PlanIcon },
+  { id: 'focus', label: 'Focus', icon: FocusIcon },
+  { id: 'cards', label: 'Cards', icon: CardsIcon },
+  { id: 'notes', label: 'Notes', icon: StudyNotesIcon },
+]
+
+const DOCK_POSITION =
+  'fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2'
+const DOCK_SHELL =
+  'glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col'
 
 function DockButton({ label, onClick, active, children, delay = 0, compact = false }) {
   return (
@@ -133,21 +150,67 @@ function DockButton({ label, onClick, active, children, delay = 0, compact = fal
   )
 }
 
+function DockDivider() {
+  return (
+    <span
+      aria-hidden="true"
+      className="mx-0.5 h-6 w-px bg-wine-600/15 xl:mx-0 xl:my-0.5 xl:h-px xl:w-6"
+    />
+  )
+}
+
 export default function SideDock({
   view,
   onNavigate,
   onAssistant,
   assistantOpen,
   showAdmin = false,
+  studyTab = 'plan',
+  onStudyTab,
 }) {
   const botName = useBotName()
+
+  // Study Hub is a separate universe: same dock language, its own entries.
+  if (view === 'study') {
+    return (
+      <nav aria-label="Study Hub navigation" className={DOCK_POSITION}>
+        <div className={DOCK_SHELL}>
+          <DockButton
+            label="Leave Study Hub and return to My Peace"
+            onClick={() => onNavigate('home')}
+            delay={80}
+          >
+            <HomeIcon />
+          </DockButton>
+          {STUDY_TABS.map(({ id, label, icon: Icon }, index) => (
+            <DockButton
+              key={id}
+              label={label}
+              onClick={() => onStudyTab?.(id)}
+              active={studyTab === id}
+              delay={135 + index * 55}
+            >
+              <Icon />
+            </DockButton>
+          ))}
+          <DockDivider />
+          <DockButton
+            label={`Chat with ${botName}`}
+            onClick={onAssistant}
+            active={assistantOpen}
+            delay={135 + STUDY_TABS.length * 55}
+          >
+            <PixelHead size={24} />
+          </DockButton>
+        </div>
+      </nav>
+    )
+  }
+
   const buttonCount = NAV.length + 1 + (showAdmin ? 1 : 0)
   return (
-    <nav
-      aria-label="Main navigation"
-      className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2"
-    >
-      <div className="glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col">
+    <nav aria-label="Main navigation" className={DOCK_POSITION}>
+      <div className={DOCK_SHELL}>
         {NAV.map(({ id, label, icon: Icon, views }, index) => {
           if (id === 'home') {
             return (
@@ -164,16 +227,11 @@ export default function SideDock({
                 >
                   <HomeIcon />
                 </DockButton>
-                <div
-                  className={`max-h-12 max-w-12 overflow-hidden transition-[max-height,opacity] duration-300 ease-out motion-reduce:transition-none xl:group-hover/home:max-h-12 xl:group-hover/home:opacity-100 xl:group-focus-within/home:max-h-12 xl:group-focus-within/home:opacity-100 ${
-                    view === STUDY_ENTRY.id ? '' : 'xl:max-h-0 xl:opacity-0'
-                  }`}
-                >
+                <div className="max-h-12 max-w-12 overflow-hidden transition-[max-height,opacity] duration-300 ease-out motion-reduce:transition-none xl:group-hover/home:max-h-12 xl:group-hover/home:opacity-100 xl:group-focus-within/home:max-h-12 xl:group-focus-within/home:opacity-100 xl:max-h-0 xl:opacity-0">
                   <div className="flex pl-1 xl:pl-0 xl:pt-1">
                     <DockButton
                       label={STUDY_ENTRY.label}
                       onClick={() => onNavigate(STUDY_ENTRY.id)}
-                      active={view === STUDY_ENTRY.id}
                       delay={80 + index * 55 + 40}
                       compact={showAdmin}
                     >
@@ -208,10 +266,7 @@ export default function SideDock({
             <AdminIcon />
           </DockButton>
         )}
-        <span
-          aria-hidden="true"
-          className="mx-0.5 h-6 w-px bg-wine-600/15 xl:mx-0 xl:my-0.5 xl:h-px xl:w-6"
-        />
+        <DockDivider />
         <DockButton
           label={`Chat with ${botName}`}
           onClick={onAssistant}
