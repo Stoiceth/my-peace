@@ -9,6 +9,8 @@ import {
 import { useNotes } from './hooks/useNotes'
 import { useGallery } from './hooks/useGallery'
 import { useFocusSessions } from './hooks/useFocusSessions'
+import { useStudyHub } from './hooks/useStudyHub'
+import { STUDY_TAB_IDS } from './lib/study'
 import { useQuotes } from './hooks/useQuotes'
 import { useTrash } from './hooks/useTrash'
 import { useProfile } from './hooks/useProfile'
@@ -27,11 +29,11 @@ import Hero from './components/Hero'
 import NotesBoard from './components/NotesBoard'
 import Journal from './components/Journal'
 import Motivation from './components/Motivation'
-import FocusTimer from './components/FocusTimer'
 import KeepPanel from './components/KeepPanel'
 import SyncPanel from './components/SyncPanel'
 import Profile from './components/Profile'
 import Analytics from './components/Analytics'
+import StudyHub from './components/StudyHub'
 import Admin from './components/Admin'
 import DailyNote from './components/DailyNote'
 import useCloudSync from './hooks/useCloudSync'
@@ -45,7 +47,7 @@ const VIEWS = [
   'agenda',
   'notes',
   'motivation',
-  'focus',
+  'study',
   'insights',
   'profile',
   'admin',
@@ -136,7 +138,18 @@ function ViewShell({ viewKey, booting, children }) {
 function viewFromHash() {
   if (typeof window === 'undefined') return 'home'
   const hash = window.location.hash.replace('#', '')
+  // The old Focus timer link now opens Study Hub's Focus tab.
+  if (hash === 'focus') return 'study'
   return VIEWS.includes(hash) ? hash : 'home'
+}
+
+function hashWithoutLegacyFocus() {
+  if (window.location.hash !== '#focus') return
+  window.history.replaceState(
+    null,
+    '',
+    `${window.location.pathname}${window.location.search}#study`
+  )
 }
 
 const TABS = [
@@ -197,6 +210,12 @@ export default function App() {
   const [journalTab, setJournalTab] = useState(() =>
     viewFromHash() === 'motivation' ? 'motivation' : 'notes'
   )
+  // Remembers the last Study Hub tab; legacy #focus opens Focus directly.
+  const [studyTab, setStudyTab] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash === '#focus'
+      ? 'focus'
+      : 'plan'
+  )
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())
   const [selectedDate, setSelectedDate] = useState(null)
@@ -245,7 +264,47 @@ export default function App() {
   const { images, addImage, updateCaption, deleteImage, error: galleryError } =
     useGallery()
   const { sessions, addSession } = useFocusSessions()
-  const focusTimer = useFocusTimer({ addSession, tasks })
+  const study = useStudyHub()
+
+  const focusTargets = useMemo(() => {
+    const subjectById = new Map(
+      study.subjects.map((subject) => [subject.id, subject])
+    )
+    const targets = tasks
+      .filter((task) => !task.completed)
+      .map((task) => ({
+        id: task.id,
+        kind: 'task',
+        title: task.title,
+        completed: false,
+      }))
+    study.tasks
+      .filter((task) => !task.done)
+      .forEach((task) => {
+        const subject = subjectById.get(task.subjectId)
+        targets.push({
+          id: `study:${task.id}`,
+          kind: 'study',
+          title: subject ? `${subject.name}: ${task.title}` : task.title,
+          subjectId: subject?.id ?? null,
+          subjectName: subject?.name ?? '',
+          completed: false,
+        })
+      })
+    study.subjects.forEach((subject) => {
+      targets.push({
+        id: `subject:${subject.id}`,
+        kind: 'subject',
+        title: `Study ${subject.name}`,
+        subjectId: subject.id,
+        subjectName: subject.name,
+        completed: false,
+      })
+    })
+    return targets
+  }, [tasks, study.subjects, study.tasks])
+
+  const focusTimer = useFocusTimer({ addSession, tasks: focusTargets })
   const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
   const trash = useTrash()
   const {
@@ -316,9 +375,18 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (typeof window !== 'undefined') hashWithoutLegacyFocus()
+  }, [])
+
+  useEffect(() => {
     function onHashChange() {
+      const hash = window.location.hash.replace('#', '')
       const next = viewFromHash()
       setView(next)
+      if (hash === 'focus') {
+        setStudyTab('focus')
+        hashWithoutLegacyFocus()
+      }
       if (next === 'notes' || next === 'motivation') setJournalTab(next)
     }
     window.addEventListener('hashchange', onHashChange)
@@ -350,14 +418,35 @@ export default function App() {
   function navigate(next) {
     // The dock's Notes & Motivation entry reopens whichever board was last
     // open; the in-section switch calls navigate('notes' | 'motivation')
-    // directly.
-    const target = next === 'journal' ? journalTab : next
+    // directly. The old #focus route opens Study Hub's Focus tab.
+    const opensFocus = next === 'focus'
+    const target = opensFocus
+      ? 'study'
+      : next === 'journal'
+        ? journalTab
+        : next
+    if (opensFocus) setStudyTab('focus')
     if (target === 'notes' || target === 'motivation') setJournalTab(target)
     setView(target)
     if (typeof window !== 'undefined') {
       window.location.hash = target === 'home' ? '' : target
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
+  }
+
+  function selectStudyTab(next) {
+    if (!STUDY_TAB_IDS.includes(next)) return
+    setStudyTab(next)
+    hashWithoutLegacyFocus()
+  }
+
+  function toggleFocusTarget(id) {
+    if (typeof id !== 'string' || id.startsWith('subject:')) return
+    if (id.startsWith('study:')) {
+      study.toggleTask(id.slice('study:'.length))
+      return
+    }
+    toggleTask(id)
   }
 
   const today = todayStr()
@@ -808,12 +897,17 @@ export default function App() {
           </Journal>
         )}
 
-        {view === 'focus' && (
-          <FocusTimer
-            tasks={tasks}
-            toggleTask={toggleTask}
+        {view === 'study' && (
+          <StudyHub
+            tab={studyTab}
+            onTab={selectStudyTab}
+            study={study}
             sessions={sessions}
             timer={focusTimer}
+            focusTasks={focusTargets}
+            onToggleFocusTarget={toggleFocusTarget}
+            onAddAgendaTask={addTask}
+            onNavigate={navigate}
           />
         )}
 

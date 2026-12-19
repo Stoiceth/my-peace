@@ -25,7 +25,13 @@ function formatClock(totalSeconds) {
     : `${pad(minutes)}:${pad(seconds)}`
 }
 
-export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
+export default function FocusTimer({
+  tasks,
+  toggleTask,
+  sessions,
+  timer,
+  embedded = false,
+}) {
   const {
     duration,
     remaining,
@@ -128,18 +134,20 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
 
   return (
     <div>
-      <header className="fx-stagger mb-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
-          Focus
-        </p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
-          A little time, held gently
-        </h1>
-        <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-          Pick a task, turn the hourglass, and give one thing your full
-          attention. Sessions are saved to your day.
-        </p>
-      </header>
+      {!embedded && (
+        <header className="fx-stagger mb-6">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
+            Focus
+          </p>
+          <h1 className="mt-2 font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
+            A little time, held gently
+          </h1>
+          <p className="mt-3 max-w-xl text-sm text-cream-200/80">
+            Pick a task, turn the hourglass, and give one thing your full
+            attention. Sessions are saved to your day.
+          </p>
+        </header>
+      )}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <section className="glass min-w-0 rounded-[1.75rem] p-5 sm:p-7">
@@ -196,7 +204,7 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
               >
                 Reset
               </button>
-              {finished && activeTask && (
+              {finished && activeTask && activeTask.kind !== 'subject' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -425,7 +433,10 @@ export default function FocusTimer({ tasks, toggleTask, sessions, timer }) {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-xs font-medium text-wine-900">
-                      {session.taskTitle || 'Open focus'}
+                      {session.taskTitle ||
+                        (session.subjectName
+                          ? `Study ${session.subjectName}`
+                          : 'Open focus')}
                     </p>
                     <p className="text-[10px] uppercase tracking-[0.14em] text-wine-500">
                       {new Date(session.endedAt).toLocaleTimeString(undefined, {

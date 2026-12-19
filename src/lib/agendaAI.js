@@ -110,7 +110,7 @@ const TEXT = {
     focusStats: ({ count, todayMin, totalMin }) =>
       `Focus time today: ${todayMin} min. All time: ${totalMin} min across ${plural(count, 'session')}.`,
     focusNone:
-      'No focus sessions yet. Open the Focus timer and I will keep count.',
+      'No focus sessions yet. Open Study Hub and start the timer; I will keep count.',
     appStats: ({
       open,
       today,
@@ -241,7 +241,7 @@ const TEXT = {
     focusStats: ({ count, todayMin, totalMin }) =>
       `Focus ngayon: ${todayMin} min. Kabuuan: ${totalMin} min sa ${count} session.`,
     focusNone:
-      'Wala pang focus session. Buksan ang Focus timer at bibilangin ko.',
+      'Wala pang focus session. Buksan ang Study Hub at simulan ang timer; bibilangin ko.',
     appStats: ({
       open,
       today,
@@ -372,7 +372,7 @@ const TEXT = {
     focusStats: ({ count, todayMin, totalMin }) =>
       `Focus karon: ${todayMin} min. Tanan: ${totalMin} min sa ${count} ka session.`,
     focusNone:
-      'Wala pa’y focus session. Ablihi ang Focus timer ug ihap nako.',
+      'Wala pa’y focus session. Ablihi ang Study Hub ug sugdi ang timer; ihap nako.',
     appStats: ({
       open,
       today,

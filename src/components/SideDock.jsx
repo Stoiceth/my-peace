@@ -1,6 +1,7 @@
 import PixelHead from './PixelHead'
 import { useBotName } from '../lib/profileContext'
 import { JournalIcon } from './JournalIcons'
+import { StudyIcon } from './StudyHubIcons'
 
 function HomeIcon() {
   return (
@@ -33,20 +34,6 @@ function GridIcon() {
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-    </svg>
-  )
-}
-
-function HourglassIcon() {
-  return (
-    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
-      <path
-        d="M5 2.5h10M5 17.5h10M5.5 2.5v2.2c0 2 4.5 3.6 4.5 5.3s-4.5 3.3-4.5 5.3v2.2M14.5 2.5v2.2c0 2-4.5 3.6-4.5 5.3s4.5 3.3 4.5 5.3v2.2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path d="M7.6 4.6h4.8L10 7.4 7.6 4.6z" fill="currentColor" opacity="0.6" />
     </svg>
   )
 }
@@ -115,7 +102,8 @@ const NAV = [
     icon: JournalIcon,
     views: ['notes', 'motivation'],
   },
-  { id: 'focus', label: 'Focus timer', icon: HourglassIcon },
+  // The focus timer now lives inside Study Hub's Focus tab.
+  { id: 'study', label: 'Study Hub', icon: StudyIcon },
   { id: 'insights', label: 'Insights', icon: ChartIcon },
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]

@@ -47,19 +47,34 @@ export function useFocusSessions() {
     }
   }, [sessions])
 
-  const addSession = useCallback(({ minutes, taskId = null, taskTitle = '' }) => {
-    if (!minutes || minutes <= 0) return
-    setSessions((prev) => [
-      {
-        id: makeId(),
-        minutes: Math.round(minutes * 100) / 100,
-        taskId,
-        taskTitle,
-        endedAt: new Date().toISOString(),
-      },
-      ...prev,
-    ])
-  }, [])
+  const addSession = useCallback(
+    ({
+      minutes,
+      taskId = null,
+      taskTitle = '',
+      subjectId = null,
+      subjectName = '',
+    }) => {
+      if (!minutes || minutes <= 0) return
+      setSessions((prev) => [
+        {
+          id: makeId(),
+          minutes: Math.round(minutes * 100) / 100,
+          taskId,
+          taskTitle,
+          ...(typeof subjectId === 'string' && subjectId
+            ? { subjectId }
+            : {}),
+          ...(typeof subjectName === 'string' && subjectName
+            ? { subjectName }
+            : {}),
+          endedAt: new Date().toISOString(),
+        },
+        ...prev,
+      ])
+    },
+    []
+  )
 
   const clearSessions = useCallback(() => setSessions([]), [])
 

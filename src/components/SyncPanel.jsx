@@ -132,7 +132,7 @@ export default function SyncPanel({
             <form onSubmit={submit} className="space-y-4">
               <p className="text-sm leading-relaxed text-wine-700">
                 Sign in on your phone and this PC to sync tasks, notes, quotes,
-                photos, focus sessions and trash.
+                photos, study data, focus sessions and trash.
               </p>
 
               <div className="flex gap-1.5">

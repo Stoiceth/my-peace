@@ -116,6 +116,8 @@ export function useFocusTimer({ addSession, tasks }) {
         minutes: timer.duration / 60,
         taskId: activeTask?.id ?? null,
         taskTitle: activeTask?.title ?? '',
+        subjectId: activeTask?.subjectId ?? null,
+        subjectName: activeTask?.subjectName ?? '',
       })
       ringForTimer()
       setTimer((prev) => ({
