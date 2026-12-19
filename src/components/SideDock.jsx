@@ -164,7 +164,11 @@ export default function SideDock({
                 >
                   <HomeIcon />
                 </DockButton>
-                <div className="max-h-12 max-w-12 overflow-hidden opacity-100 transition-[max-height,max-width,opacity] duration-300 ease-out motion-reduce:transition-none xl:max-h-0 xl:max-w-none xl:opacity-0 xl:group-hover/home:max-h-12 xl:group-hover/home:opacity-100 xl:group-focus-within/home:max-h-12 xl:group-focus-within/home:opacity-100">
+                <div
+                  className={`max-h-12 max-w-12 overflow-hidden transition-[max-height,opacity] duration-300 ease-out motion-reduce:transition-none xl:group-hover/home:max-h-12 xl:group-hover/home:opacity-100 xl:group-focus-within/home:max-h-12 xl:group-focus-within/home:opacity-100 ${
+                    view === STUDY_ENTRY.id ? '' : 'xl:max-h-0 xl:opacity-0'
+                  }`}
+                >
                   <div className="flex pl-1 xl:pl-0 xl:pt-1">
                     <DockButton
                       label={STUDY_ENTRY.label}

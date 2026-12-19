@@ -965,7 +965,7 @@ export default function App() {
         />
       )}
 
-      {!dayView && view !== 'study' && (
+      {!dayView && (
         <SideDock
           view={view}
           onNavigate={navigate}
