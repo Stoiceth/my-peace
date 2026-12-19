@@ -574,15 +574,17 @@ export default function App() {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 pb-24 py-8 sm:py-12 md:pb-12">
-        <TopBar
-          onHome={() => navigate('home')}
-          onKeep={() => setKeepOpen(true)}
-          keepCount={trash.entries.length}
-          stoizHidden={stoizHidden}
-          onToggleStoiz={toggleStoiz}
-          syncStatus={sync.status}
-          onSync={() => setSyncOpen(true)}
-        />
+        {view !== 'study' && (
+          <TopBar
+            onHome={() => navigate('home')}
+            onKeep={() => setKeepOpen(true)}
+            keepCount={trash.entries.length}
+            stoizHidden={stoizHidden}
+            onToggleStoiz={toggleStoiz}
+            syncStatus={sync.status}
+            onSync={() => setSyncOpen(true)}
+          />
+        )}
 
         <ViewShell key={view} viewKey={view} booting={booting}>
         {view === 'home' && (
@@ -901,6 +903,7 @@ export default function App() {
           <StudyHub
             tab={studyTab}
             onTab={selectStudyTab}
+            onExit={() => navigate('home')}
             study={study}
             sessions={sessions}
             timer={focusTimer}
@@ -941,9 +944,11 @@ export default function App() {
           />
         )}
 
-        <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-cream-200/50">
-          Made for slow days
-        </footer>
+        {view !== 'study' && (
+          <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.3em] text-cream-200/50">
+            Made for slow days
+          </footer>
+        )}
         </ViewShell>
       </div>
 
@@ -960,7 +965,7 @@ export default function App() {
         />
       )}
 
-      {!dayView && (
+      {!dayView && view !== 'study' && (
         <SideDock
           view={view}
           onNavigate={navigate}
@@ -970,7 +975,7 @@ export default function App() {
         />
       )}
 
-      {!dayView && !assistantOpen && !stoizHidden && (
+      {!dayView && view !== 'study' && !assistantOpen && !stoizHidden && (
         <FloatingStoiz onOpen={openAssistantWith} />
       )}
 

@@ -203,3 +203,17 @@ export function CalendarPlusIcon({ className = 'h-3.5 w-3.5' }) {
     </svg>
   )
 }
+
+export function BackIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg className={className} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path
+        d="M11.5 4.5L6 10l5.5 5.5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

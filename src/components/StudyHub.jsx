@@ -3,6 +3,7 @@ import { todayStr } from '../hooks/useTasks'
 import { formatStudyMinutes, getStudyOverview } from '../lib/study'
 import FocusTimer from './FocusTimer'
 import {
+  BackIcon,
   CardsIcon,
   FocusIcon,
   PlanIcon,
@@ -54,6 +55,7 @@ function plural(count, word) {
 export default function StudyHub({
   tab = 'plan',
   onTab,
+  onExit,
   study,
   sessions,
   timer,
@@ -101,11 +103,25 @@ export default function StudyHub({
 
   return (
     <div>
-      <div className="sticky top-2 z-30 mb-5 flex">
+      <div className="sticky top-2 z-30 mb-5 flex items-center gap-2">
+        {onExit && (
+          <button
+            type="button"
+            onClick={onExit}
+            aria-label="Leave Study Hub and return to My Peace"
+            title="Back to My Peace"
+            className="glass fx-rise flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-wine-700 transition-colors hover:bg-white/55 sm:h-10 sm:w-auto sm:gap-1 sm:px-3"
+          >
+            <BackIcon />
+            <span className="hidden text-xs font-semibold sm:inline">
+              My Peace
+            </span>
+          </button>
+        )}
         <div
           role="group"
           aria-label="Switch between Study Hub sections"
-          className="glass fx-rise flex w-full max-w-md items-center gap-1 rounded-full p-1.5 sm:w-auto"
+          className="glass fx-rise flex min-w-0 flex-1 items-center gap-1 rounded-full p-1.5 sm:w-auto sm:flex-none"
         >
           {TABS.map(({ id, label, icon: Icon }) => {
             const selected = active.id === id
