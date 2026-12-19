@@ -31,7 +31,7 @@ function isUserEditing() {
   return Boolean(document.querySelector('[role="dialog"]'))
 }
 
-export default function useCloudSync() {
+export default function useCloudSync({ hold = false } = {}) {
   const [session, setSession] = useState(null)
   const [authReady, setAuthReady] = useState(!isSyncConfigured)
   const [syncing, setSyncing] = useState(false)
@@ -92,6 +92,7 @@ export default function useCloudSync() {
   // A missing signed-in session must not leave a previous account's synced
   // data behind on the device. Local-only data (never synced) is untouched.
   useEffect(() => {
+    if (hold) return
     if (!isSyncConfigured || !authReady || session) return
     const hasMeta = Boolean(
       localStorage.getItem(SYNC_OWNER_KEY) ||
@@ -108,7 +109,7 @@ export default function useCloudSync() {
     ownerRef.current = null
     setLastSynced(null)
     if (hadData) window.location.reload()
-  }, [authReady, session])
+  }, [authReady, session, hold])
 
   const pullRemote = useCallback((row, uid) => {
     if (pullingRef.current) return
@@ -161,9 +162,10 @@ export default function useCloudSync() {
     return true
   }, [])
 
-  // First sync whenever a user signs in on this device.
+  // First sync whenever a user signs in on this device. Held back while the
+  // daily note is on screen so a pull/reload can never cut a reading short.
   useEffect(() => {
-    if (!userId) return undefined
+    if (!userId || hold) return undefined
     let cancelled = false
 
     ;(async () => {
@@ -244,11 +246,11 @@ export default function useCloudSync() {
     return () => {
       cancelled = true
     }
-  }, [userId, fetchRemote, pullRemote, pushLocal])
+  }, [userId, hold, fetchRemote, pullRemote, pushLocal])
 
   // Watch this device for edits and push them up shortly after.
   useEffect(() => {
-    if (!userId) return undefined
+    if (!userId || hold) return undefined
     const id = setInterval(() => {
       if (pullingRef.current) return
       const hash = snapshotHash(readSnapshot())
@@ -263,11 +265,11 @@ export default function useCloudSync() {
       clearInterval(id)
       clearTimeout(pushTimerRef.current)
     }
-  }, [userId, pushLocal])
+  }, [userId, hold, pushLocal])
 
   // Watch the cloud for edits from the other device.
   useEffect(() => {
-    if (!userId) return undefined
+    if (!userId || hold) return undefined
     let cancelled = false
 
     async function check() {
@@ -309,7 +311,7 @@ export default function useCloudSync() {
       clearInterval(id)
       window.removeEventListener('visibilitychange', onVisible)
     }
-  }, [userId, fetchRemote, pullRemote, pushLocal])
+  }, [userId, hold, fetchRemote, pullRemote, pushLocal])
 
   const signIn = useCallback(async (email, password) => {
     const supabase = await getSupabase()
@@ -377,7 +379,7 @@ export default function useCloudSync() {
   }, [userId, pushLocal])
 
   const syncNow = useCallback(async () => {
-    if (!userId) return
+    if (!userId || hold) return
     setSyncing(true)
     try {
       if (snapshotHash(readSnapshot()) !== hashRef.current) {
@@ -403,7 +405,7 @@ export default function useCloudSync() {
     } finally {
       setSyncing(false)
     }
-  }, [userId, fetchRemote, pullRemote, pushLocal])
+  }, [userId, hold, fetchRemote, pullRemote, pushLocal])
 
   const status = !isSyncConfigured
     ? 'off'

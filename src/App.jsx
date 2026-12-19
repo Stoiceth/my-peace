@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import {
   isOverdue,
   parseDateKey,
@@ -54,8 +54,44 @@ const VIEWS = [
 // playback window a touch longer so every animation finishes cleanly.
 const FX_RUN_MS = 1300
 
-// Device-local flag for the once-a-day note shown after the boot screen.
+// Device-local flags for the once-a-day note shown after the boot screen.
+// `...-day` marks the day as read (set only when the note is dismissed);
+// `...-pending` remembers the note while it is still being read, so a
+// reload brings the same note back instead of silently skipping it.
 const DAILY_NOTE_DAY_KEY = 'agenda-daily-note-day'
+const DAILY_NOTE_PENDING_KEY = 'agenda-daily-note-pending'
+
+function readDailyState() {
+  const day = todayStr()
+  try {
+    if (localStorage.getItem(DAILY_NOTE_DAY_KEY) === day) {
+      return { day, phase: 'done', quote: null }
+    }
+    const raw = localStorage.getItem(DAILY_NOTE_PENDING_KEY)
+    if (raw) {
+      const pending = JSON.parse(raw)
+      if (
+        pending &&
+        pending.day === day &&
+        pending.quote &&
+        typeof pending.quote.text === 'string'
+      ) {
+        return {
+          day,
+          phase: 'pending',
+          quote: {
+            id: pending.quote.id,
+            text: pending.quote.text,
+            author: pending.quote.author,
+          },
+        }
+      }
+    }
+  } catch {
+    // Storage unavailable: fall through and decide again this open.
+  }
+  return { day, phase: 'due', quote: null }
+}
 
 // Main view shell. It remounts on every section change; `fx-run` switches
 // on just for that mount so inner card animations play once, and later
@@ -157,8 +193,8 @@ export default function App() {
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [queued, setQueued] = useState(null)
   const [booting, setBooting] = useState(true)
+  const [daily, setDaily] = useState(readDailyState)
   const [dailyNote, setDailyNote] = useState(null)
-  const dailyNoteCheckedRef = useRef(false)
   const [keepOpen, setKeepOpen] = useState(false)
   const [stoizHidden, setStoizHidden] = useState(() => {
     try {
@@ -204,7 +240,10 @@ export default function App() {
     clearProfile,
     error: profileError,
   } = useProfile()
-  const sync = useCloudSync()
+  // Cloud sync waits while the daily note is due or being read. Its reloads
+  // must never interrupt the note or swallow it before the user reads it.
+  const dailyNoteHold = daily.phase !== 'done' && daily.phase !== 'skipped'
+  const sync = useCloudSync({ hold: dailyNoteHold })
   const admin = useAdmin(sync.session)
   const [syncOpen, setSyncOpen] = useState(false)
 
@@ -213,25 +252,53 @@ export default function App() {
   }, [profile.accent])
 
   // One floating note from the motivation wall greets the user right after
-  // the boot screen, at most once per day and only for this app open.
+  // the boot screen, at most once per day. The pick is saved as pending
+  // until the user continues with it, so a reload mid-read restores it.
   useEffect(() => {
-    if (booting || dailyNoteCheckedRef.current) return
-    dailyNoteCheckedRef.current = true
-    const today = todayStr()
-    try {
-      if (localStorage.getItem(DAILY_NOTE_DAY_KEY) === today) return
-    } catch {
-      // Storage unavailable: still show once for this open.
+    if (booting) return
+    if (
+      daily.phase === 'done' ||
+      daily.phase === 'skipped' ||
+      daily.phase === 'showing'
+    ) {
+      return
     }
-    if (quotes.length === 0) return
+    if (daily.phase === 'pending') {
+      if (!daily.quote) return
+      setDailyNote(daily.quote)
+      setDaily((prev) => ({ ...prev, phase: 'showing' }))
+      return
+    }
+    if (daily.phase !== 'due') return
+    if (quotes.length === 0) {
+      setDaily((prev) => ({ ...prev, phase: 'skipped' }))
+      return
+    }
     const pick = quotes[Math.floor(Math.random() * quotes.length)]
+    const quote = { id: pick.id, text: pick.text, author: pick.author }
     try {
-      localStorage.setItem(DAILY_NOTE_DAY_KEY, today)
+      localStorage.setItem(
+        DAILY_NOTE_PENDING_KEY,
+        JSON.stringify({ day: daily.day, quote })
+      )
     } catch {
       // ignore storage errors
     }
-    setDailyNote(pick)
-  }, [booting, quotes])
+    setDailyNote(quote)
+    setDaily((prev) => ({ ...prev, phase: 'showing', quote }))
+  }, [booting, daily, quotes])
+
+  function finishDailyNote() {
+    setDailyNote(null)
+    if (daily.phase !== 'showing' && daily.phase !== 'pending') return
+    try {
+      localStorage.setItem(DAILY_NOTE_DAY_KEY, daily.day)
+      localStorage.removeItem(DAILY_NOTE_PENDING_KEY)
+    } catch {
+      // ignore storage errors
+    }
+    setDaily((prev) => ({ ...prev, phase: 'done', quote: null }))
+  }
 
   useEffect(() => {
     function onHashChange() {
@@ -833,7 +900,7 @@ export default function App() {
       />
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
-      <DailyNote quote={dailyNote} onContinue={() => setDailyNote(null)} />
+      <DailyNote quote={dailyNote} onContinue={finishDailyNote} />
       </div>
     </ProfileContext.Provider>
   )
