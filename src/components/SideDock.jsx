@@ -125,47 +125,39 @@ const STUDY_TABS = [
 ]
 
 // Home and Study Hub travel as a horizontal pair. The active universe sits
-// first, so the two exchange places on every switch between dimensions. The
-// second one stays tucked in at the original dock width and slides out when
-// the dock is hovered or focused.
+// first, so the two exchange places on every switch between dimensions. On
+// the vertical dock the second one floats beside the pill in its own glass
+// capsule, revealed on hover; the dock itself never changes width.
 function HomeStudyPair({ view, onNavigate, compact = false }) {
   const entries =
     view === 'study'
       ? [STUDY_ENTRY, HOME_ENTRY]
       : [HOME_ENTRY, STUDY_ENTRY]
+  const [primary, secondary] = entries
+  const PrimaryIcon = primary.icon
+  const SecondaryIcon = secondary.icon
   return (
-    <div className="flex items-center">
-      {entries.map(({ id, label, icon: Icon }, index) =>
-        index === 0 ? (
+    <div className="group/pair relative flex items-center">
+      <DockButton
+        label={primary.label}
+        onClick={() => onNavigate(primary.id)}
+        active
+        compact={compact}
+      >
+        <PrimaryIcon />
+      </DockButton>
+      <div className="max-w-12 overflow-hidden opacity-100 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none xl:pointer-events-none xl:absolute xl:left-full xl:top-1/2 xl:ml-2 xl:max-w-none xl:-translate-x-2 xl:-translate-y-1/2 xl:scale-75 xl:overflow-visible xl:opacity-0 xl:group-hover/pair:pointer-events-auto xl:group-hover/pair:translate-x-0 xl:group-hover/pair:scale-100 xl:group-hover/pair:opacity-100 xl:group-focus-within/pair:pointer-events-auto xl:group-focus-within/pair:translate-x-0 xl:group-focus-within/pair:scale-100 xl:group-focus-within/pair:opacity-100">
+        <div className="study-satellite flex pl-1">
           <DockButton
-            key={id}
-            label={label}
-            onClick={() => onNavigate(id)}
-            active={view === id}
-            delay={80}
+            label={secondary.label}
+            onClick={() => onNavigate(secondary.id)}
+            delay={120}
             compact={compact}
           >
-            <Icon />
+            <SecondaryIcon />
           </DockButton>
-        ) : (
-          <div
-            key={id}
-            className="max-w-12 overflow-hidden opacity-100 transition-[max-width,opacity] duration-300 ease-out motion-reduce:transition-none xl:max-w-0 xl:opacity-0 xl:group-hover/dock:max-w-12 xl:group-hover/dock:opacity-100 xl:group-focus-within/dock:max-w-12 xl:group-focus-within/dock:opacity-100"
-          >
-            <div className="flex pl-1">
-              <DockButton
-                label={label}
-                onClick={() => onNavigate(id)}
-                active={view === id}
-                delay={120}
-                compact={compact}
-              >
-                <Icon />
-              </DockButton>
-            </div>
-          </div>
-        )
-      )}
+        </div>
+      </div>
     </div>
   )
 }
@@ -173,7 +165,7 @@ function HomeStudyPair({ view, onNavigate, compact = false }) {
 const DOCK_POSITION =
   'fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2'
 const DOCK_SHELL =
-  'group/dock glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col'
+  'glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col'
 
 function DockButton({ label, onClick, active, children, delay = 0, compact = false }) {
   return (
