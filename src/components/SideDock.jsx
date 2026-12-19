@@ -102,11 +102,14 @@ const NAV = [
     icon: JournalIcon,
     views: ['notes', 'motivation'],
   },
-  // The focus timer now lives inside Study Hub's Focus tab.
-  { id: 'study', label: 'Study Hub', icon: StudyIcon },
   { id: 'insights', label: 'Insights', icon: ChartIcon },
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
+
+// Study Hub is tucked under Home: hovering (or focusing) the Home slot on the
+// vertical dock reveals it, while the horizontal mobile dock keeps it open
+// because touch screens have no hover.
+const STUDY_ENTRY = { id: 'study', label: 'Study Hub', icon: StudyIcon }
 
 function DockButton({ label, onClick, active, children, delay = 0, compact = false }) {
   return (
@@ -138,31 +141,64 @@ export default function SideDock({
   showAdmin = false,
 }) {
   const botName = useBotName()
-  const buttonCount = NAV.length + (showAdmin ? 1 : 0)
+  const buttonCount = NAV.length + 1 + (showAdmin ? 1 : 0)
   return (
     <nav
       aria-label="Main navigation"
       className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2"
     >
       <div className="glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col">
-        {NAV.map(({ id, label, icon: Icon, views }, index) => (
-          <DockButton
-            key={id}
-            label={label}
-            onClick={() => onNavigate(id)}
-            active={views ? views.includes(view) : view === id}
-            delay={80 + index * 55}
-            compact={showAdmin}
-          >
-            <Icon />
-          </DockButton>
-        ))}
+        {NAV.map(({ id, label, icon: Icon, views }, index) => {
+          if (id === 'home') {
+            return (
+              <div
+                key="home-study"
+                className="group/home flex items-center xl:flex-col"
+              >
+                <DockButton
+                  label={label}
+                  onClick={() => onNavigate('home')}
+                  active={view === 'home'}
+                  delay={80 + index * 55}
+                  compact={showAdmin}
+                >
+                  <HomeIcon />
+                </DockButton>
+                <div className="max-h-12 max-w-12 overflow-hidden opacity-100 transition-[max-height,max-width,opacity] duration-300 ease-out motion-reduce:transition-none xl:max-h-0 xl:max-w-none xl:opacity-0 xl:group-hover/home:max-h-12 xl:group-hover/home:opacity-100 xl:group-focus-within/home:max-h-12 xl:group-focus-within/home:opacity-100">
+                  <div className="flex pl-1 xl:pl-0 xl:pt-1">
+                    <DockButton
+                      label={STUDY_ENTRY.label}
+                      onClick={() => onNavigate(STUDY_ENTRY.id)}
+                      active={view === STUDY_ENTRY.id}
+                      delay={80 + index * 55 + 40}
+                      compact={showAdmin}
+                    >
+                      <StudyIcon />
+                    </DockButton>
+                  </div>
+                </div>
+              </div>
+            )
+          }
+          return (
+            <DockButton
+              key={id}
+              label={label}
+              onClick={() => onNavigate(id)}
+              active={views ? views.includes(view) : view === id}
+              delay={80 + index * 55}
+              compact={showAdmin}
+            >
+              <Icon />
+            </DockButton>
+          )
+        })}
         {showAdmin && (
           <DockButton
             label="Admin"
             onClick={() => onNavigate('admin')}
             active={view === 'admin'}
-            delay={80 + NAV.length * 55}
+            delay={80 + (NAV.length + 1) * 55}
             compact
           >
             <AdminIcon />
