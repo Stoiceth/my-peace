@@ -208,11 +208,21 @@ export default function App() {
   // Crossing between the main app and Study Hub is a dimension switch, not a
   // plain section change, so it gets its own arrival animation.
   const prevViewRef = useRef(view)
-  const dimensionSwitch =
-    prevViewRef.current !== view &&
-    (view === 'study' || prevViewRef.current === 'study')
+  // Crossing between the main app and Study Hub is a dimension switch, not a
+  // plain section change. The flag is timed so later re-renders cannot cut the
+  // arrival animation short, and a short curtain covers the hop.
+  const [dimension, setDimension] = useState(false)
+  const [crossing, setCrossing] = useState(false)
   useEffect(() => {
+    const prev = prevViewRef.current
     prevViewRef.current = view
+    if (prev === view || (view !== 'study' && prev !== 'study')) {
+      return undefined
+    }
+    setDimension(true)
+    setCrossing(true)
+    const timer = setTimeout(() => setDimension(false), 800)
+    return () => clearTimeout(timer)
   }, [view])
   // Remembers which board inside the merged Notes & Motivation section was
   // open last, so the single dock button returns there.
@@ -599,7 +609,7 @@ export default function App() {
           key={view}
           viewKey={view}
           booting={booting}
-          dimension={dimensionSwitch}
+          dimension={dimension}
         >
         {view === 'home' && (
           <Hero
@@ -1045,6 +1055,19 @@ export default function App() {
       />
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
+      {!booting && crossing && (
+        <BootScreen
+          key={view}
+          quick
+          minMs={520}
+          exitMs={320}
+          subtitle={
+            view === 'study' ? 'crossing into Study Hub' : 'returning to My Peace'
+          }
+          hint=""
+          onDone={() => setCrossing(false)}
+        />
+      )}
       <DailyNote quote={dailyNote} onContinue={finishDailyNote} />
       </div>
     </ProfileContext.Provider>
