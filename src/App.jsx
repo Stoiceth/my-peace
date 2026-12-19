@@ -60,11 +60,19 @@ const FX_RUN_MS = 1300
 // reload brings the same note back instead of silently skipping it.
 const DAILY_NOTE_DAY_KEY = 'agenda-daily-note-day'
 const DAILY_NOTE_PENDING_KEY = 'agenda-daily-note-pending'
+// Marks a `...-day` value written by the fixed flow (counts only on Continue).
+// Older builds wrote the date the moment the note appeared, before a sync
+// reload could swallow it, so those dates are not trusted as "already read".
+const DAILY_NOTE_VERSION_KEY = 'agenda-daily-note-version'
+const DAILY_NOTE_VERSION = '2'
 
 function readDailyState() {
   const day = todayStr()
   try {
-    if (localStorage.getItem(DAILY_NOTE_DAY_KEY) === day) {
+    if (
+      localStorage.getItem(DAILY_NOTE_DAY_KEY) === day &&
+      localStorage.getItem(DAILY_NOTE_VERSION_KEY) === DAILY_NOTE_VERSION
+    ) {
       return { day, phase: 'done', quote: null }
     }
     const raw = localStorage.getItem(DAILY_NOTE_PENDING_KEY)
@@ -293,6 +301,7 @@ export default function App() {
     if (daily.phase !== 'showing' && daily.phase !== 'pending') return
     try {
       localStorage.setItem(DAILY_NOTE_DAY_KEY, daily.day)
+      localStorage.setItem(DAILY_NOTE_VERSION_KEY, DAILY_NOTE_VERSION)
       localStorage.removeItem(DAILY_NOTE_PENDING_KEY)
     } catch {
       // ignore storage errors
