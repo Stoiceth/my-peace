@@ -1,5 +1,6 @@
 import PixelHead from './PixelHead'
 import { useBotName } from '../lib/profileContext'
+import { JournalIcon } from './JournalIcons'
 
 function HomeIcon() {
   return (
@@ -31,38 +32,6 @@ function GridIcon() {
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
-function NotesIcon() {
-  return (
-    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
-      <path
-        d="M4.5 2.5h8L16.5 6.5v11H4.5a1.5 1.5 0 01-1.5-1.5v-12a1.5 1.5 0 011.5-1.5z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12.5 2.5v4h4M6.5 10.5h7M6.5 13.5h4.5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
-function HeartIcon() {
-  return (
-    <svg className="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none">
-      <path
-        d="M10 16.6s-6.4-3.9-6.4-8.1a3.7 3.7 0 016.4-2.5 3.7 3.7 0 016.4 2.5c0 4.2-6.4 8.1-6.4 8.1z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
       />
     </svg>
   )
@@ -138,8 +107,14 @@ function AdminIcon() {
 const NAV = [
   { id: 'home', label: 'Home', icon: HomeIcon },
   { id: 'agenda', label: 'Agenda', icon: GridIcon },
-  { id: 'notes', label: 'Notes', icon: NotesIcon },
-  { id: 'motivation', label: 'Motivation', icon: HeartIcon },
+  // Notes and Motivation share one dock entry; the section itself switches
+  // between the two boards with a glass toolbar.
+  {
+    id: 'journal',
+    label: 'Notes & Motivation',
+    icon: JournalIcon,
+    views: ['notes', 'motivation'],
+  },
   { id: 'focus', label: 'Focus timer', icon: HourglassIcon },
   { id: 'insights', label: 'Insights', icon: ChartIcon },
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
@@ -182,12 +157,12 @@ export default function SideDock({
       className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2"
     >
       <div className="glass animate-dock-in flex flex-row items-center gap-0 rounded-full p-1 sm:gap-1 sm:p-1.5 xl:flex-col">
-        {NAV.map(({ id, label, icon: Icon }, index) => (
+        {NAV.map(({ id, label, icon: Icon, views }, index) => (
           <DockButton
             key={id}
             label={label}
             onClick={() => onNavigate(id)}
-            active={view === id}
+            active={views ? views.includes(view) : view === id}
             delay={80 + index * 55}
             compact={showAdmin}
           >

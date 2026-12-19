@@ -14,6 +14,7 @@ export default function Motivation({
   removeQuote,
   resetQuotes,
   hiddenCount,
+  embedded = false,
 }) {
   const [draft, setDraft] = useState('')
   const [lightboxId, setLightboxId] = useState(null)
@@ -45,20 +46,22 @@ export default function Motivation({
 
   return (
     <div>
-      <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
-            Motivation
-          </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
-            Reasons to keep going
-          </h1>
-          <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-            A wall of small reminders and the faces behind them. Add your own
-            words, or a photo of the people who make the work worth it.
-          </p>
-        </div>
-      </header>
+      {!embedded && (
+        <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
+              Motivation
+            </p>
+            <h1 className="mt-2 font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
+              Reasons to keep going
+            </h1>
+            <p className="mt-3 max-w-xl text-sm text-cream-200/80">
+              A wall of small reminders and the faces behind them. Add your own
+              words, or a photo of the people who make the work worth it.
+            </p>
+          </div>
+        </header>
+      )}
 
       <section className="glass fx-stagger mb-6 rounded-[1.75rem] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">

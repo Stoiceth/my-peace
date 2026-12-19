@@ -59,6 +59,7 @@ export default function NotesBoard({
   archiveNote,
   onOrganize,
   onNavigate,
+  embedded = false,
 }) {
   const [title, setTitle] = useState('')
   const botName = useBotName()
@@ -104,23 +105,25 @@ export default function NotesBoard({
 
   return (
     <div>
-      <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
-            Notes
+      {!embedded && (
+        <header className="fx-stagger mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-cream-200/70">
+              Notes
+            </p>
+            <h1 className="mt-2 font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
+              The board
+            </h1>
+            <p className="mt-3 max-w-xl text-sm text-cream-200/80">
+              Loose thoughts, lists, and little reminders. {botName} can read them, and
+              one tap turns a note into agenda tasks.
+            </p>
+          </div>
+          <p className="rounded-full border border-white/25 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-cream-200/70">
+            {notes.length} note{notes.length === 1 ? '' : 's'}
           </p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold leading-none tracking-tight text-cream-100 sm:text-5xl">
-            The board
-          </h1>
-          <p className="mt-3 max-w-xl text-sm text-cream-200/80">
-            Loose thoughts, lists, and little reminders. {botName} can read them, and
-            one tap turns a note into agenda tasks.
-          </p>
-        </div>
-        <p className="rounded-full border border-white/25 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-cream-200/70">
-          {notes.length} note{notes.length === 1 ? '' : 's'}
-        </p>
-      </header>
+        </header>
+      )}
 
       {organized && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/30 bg-white/15 px-4 py-3 text-xs text-cream-100 backdrop-blur-md">

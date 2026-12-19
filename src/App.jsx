@@ -25,6 +25,7 @@ import TopBar from './components/TopBar'
 import BootScreen from './components/BootScreen'
 import Hero from './components/Hero'
 import NotesBoard from './components/NotesBoard'
+import Journal from './components/Journal'
 import Motivation from './components/Motivation'
 import FocusTimer from './components/FocusTimer'
 import KeepPanel from './components/KeepPanel'
@@ -191,6 +192,11 @@ export default function App() {
 
   const now = new Date()
   const [view, setView] = useState(viewFromHash)
+  // Remembers which board inside the merged Notes & Motivation section was
+  // open last, so the single dock button returns there.
+  const [journalTab, setJournalTab] = useState(() =>
+    viewFromHash() === 'motivation' ? 'motivation' : 'notes'
+  )
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())
   const [selectedDate, setSelectedDate] = useState(null)
@@ -311,7 +317,9 @@ export default function App() {
 
   useEffect(() => {
     function onHashChange() {
-      setView(viewFromHash())
+      const next = viewFromHash()
+      setView(next)
+      if (next === 'notes' || next === 'motivation') setJournalTab(next)
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
@@ -340,9 +348,14 @@ export default function App() {
   }, [view, sync.session, authPending, adminPending, admin.isAdmin])
 
   function navigate(next) {
-    setView(next)
+    // The dock's Notes & Motivation entry reopens whichever board was last
+    // open; the in-section switch calls navigate('notes' | 'motivation')
+    // directly.
+    const target = next === 'journal' ? journalTab : next
+    if (target === 'notes' || target === 'motivation') setJournalTab(target)
+    setView(target)
     if (typeof window !== 'undefined') {
-      window.location.hash = next === 'home' ? '' : next
+      window.location.hash = target === 'home' ? '' : target
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }
@@ -459,7 +472,7 @@ export default function App() {
 
   return (
     <ProfileContext.Provider value={profile}>
-      <div className="relative min-h-screen overflow-x-hidden text-wine-900">
+      <div className="relative min-h-screen overflow-x-clip text-wine-900">
       {/* Soft colour blooms behind the glass */}
       <div
         aria-hidden="true"
@@ -757,32 +770,42 @@ export default function App() {
           </>
         )}
 
-        {view === 'notes' && (
-          <NotesBoard
-            notes={notes}
-            addNote={addNote}
-            updateNote={updateNote}
-            deleteNote={trashNote}
-            togglePin={togglePin}
-            archiveNote={(id) => setNoteArchived(id, true)}
-            onOrganize={(list) => list.forEach(addTask)}
-            onNavigate={navigate}
-          />
-        )}
-
-        {view === 'motivation' && (
-          <Motivation
-            images={images}
-            addImage={addImage}
-            updateCaption={updateCaption}
-            deleteImage={deleteImage}
-            error={galleryError}
-            quotes={quotes}
-            addQuote={addQuote}
-            removeQuote={removeQuote}
-            resetQuotes={resetQuotes}
-            hiddenCount={hiddenCount}
-          />
+        {(view === 'notes' || view === 'motivation') && (
+          <Journal
+            tab={view}
+            onSwitch={navigate}
+            noteCount={notes.length}
+            quoteCount={quotes.length}
+            photoCount={images.length}
+          >
+            {view === 'notes' ? (
+              <NotesBoard
+                embedded
+                notes={notes}
+                addNote={addNote}
+                updateNote={updateNote}
+                deleteNote={trashNote}
+                togglePin={togglePin}
+                archiveNote={(id) => setNoteArchived(id, true)}
+                onOrganize={(list) => list.forEach(addTask)}
+                onNavigate={navigate}
+              />
+            ) : (
+              <Motivation
+                embedded
+                images={images}
+                addImage={addImage}
+                updateCaption={updateCaption}
+                deleteImage={deleteImage}
+                error={galleryError}
+                quotes={quotes}
+                addQuote={addQuote}
+                removeQuote={removeQuote}
+                resetQuotes={resetQuotes}
+                hiddenCount={hiddenCount}
+              />
+            )}
+          </Journal>
         )}
 
         {view === 'focus' && (
