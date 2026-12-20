@@ -430,7 +430,7 @@
      instead of popping, then fades out when leaving. */
   .boot-quick {
     animation: curtain-in 200ms ease-out both;
-    transition-duration: 320ms, 320ms;
+    transition-duration: 300ms, 300ms;
   }
 
   .boot-quick.boot-leaving {

@@ -107,11 +107,17 @@ function readDailyState() {
 // Main view shell. It remounts on every section change; `fx-run` switches
 // on just for that mount so inner card animations play once, and later
 // in-section updates or hovers stay completely still.
-function ViewShell({ viewKey, booting, dimension = false, children }) {
+function ViewShell({ viewKey, booting, dimension = false, skipFx = false, children }) {
   const [running, setRunning] = useState(false)
+  // The shell remounts per view, so the first skipFx value is the whole story;
+  // later renders must not restart or cancel the entrance animations.
+  const [skipOnce] = useState(skipFx)
 
   useLayoutEffect(() => {
-    if (booting) return undefined
+    if (booting || skipOnce) {
+      setRunning(false)
+      return undefined
+    }
     if (
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -122,7 +128,7 @@ function ViewShell({ viewKey, booting, dimension = false, children }) {
     setRunning(true)
     const timer = window.setTimeout(() => setRunning(false), FX_RUN_MS)
     return () => window.clearTimeout(timer)
-  }, [viewKey, booting])
+  }, [viewKey, booting, skipOnce])
 
   return (
     <main
@@ -213,6 +219,12 @@ export default function App() {
   // arrival animation short, and a short curtain covers the hop. A layout
   // effect paints the curtain in the same frame as the new view, so the page
   // never flashes before it is covered.
+  // During a dimension switch the curtain covers everything, so the normal
+  // card stagger would only finish late, after the curtain lifts. Skip it and
+  // let the curtain + dimension arrival be the whole transition.
+  const crossingNow =
+    prevViewRef.current !== view &&
+    (view === 'study' || prevViewRef.current === 'study')
   const [dimension, setDimension] = useState(false)
   const [crossing, setCrossing] = useState(false)
   useLayoutEffect(() => {
@@ -612,6 +624,7 @@ export default function App() {
           viewKey={view}
           booting={booting}
           dimension={dimension}
+          skipFx={crossingNow}
         >
         {view === 'home' && (
           <Hero
@@ -928,13 +941,10 @@ export default function App() {
         {view === 'study' && (
           <StudyHub
             tab={studyTab}
-            study={study}
             sessions={sessions}
             timer={focusTimer}
             focusTasks={focusTargets}
             onToggleFocusTarget={toggleFocusTarget}
-            onAddAgendaTask={addTask}
-            onNavigate={navigate}
           />
         )}
 
@@ -1061,8 +1071,8 @@ export default function App() {
         <BootScreen
           key={view}
           quick
-          minMs={500}
-          exitMs={320}
+          minMs={420}
+          exitMs={300}
           subtitle={
             view === 'study' ? 'crossing into Study Hub' : 'returning to My Peace'
           }
