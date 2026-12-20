@@ -394,9 +394,10 @@
     animation: dock-item 460ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
   }
 
-  /* The hanging pocket watch sways gently from its chain. */
+  /* The hanging pocket watch sways gently from its chain anchor at the top
+     right. The chain is drawn curving left from that point. */
   .pocket-watch-sway {
-    transform-origin: 50% 0%;
+    transform-origin: 94% 0%;
     animation: watch-sway 8.5s ease-in-out infinite alternate;
   }
 

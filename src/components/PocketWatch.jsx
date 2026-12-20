@@ -7,9 +7,59 @@ function polar(cx, cy, radius, degrees) {
   return [cx + radius * Math.cos(radians), cy + radius * Math.sin(radians)]
 }
 
-// A vintage brass pocket watch on a linked chain. It keeps live time with
-// hour, minute and second hands, and scales all its detail from one factor.
-// The alarm page hangs it big as the hero clock.
+function cubicPoint(p0, p1, p2, p3, t) {
+  const u = 1 - t
+  return {
+    x:
+      u * u * u * p0.x +
+      3 * u * u * t * p1.x +
+      3 * u * t * t * p2.x +
+      t * t * t * p3.x,
+    y:
+      u * u * u * p0.y +
+      3 * u * u * t * p1.y +
+      3 * u * t * t * p2.y +
+      t * t * t * p3.y,
+  }
+}
+
+// Lay chain links along a curved cubic path (anchored to the top right) and
+// turn each link to follow the tangent. This keeps the chain from running
+// straight through the page text.
+function curveLinks(points) {
+  const samples = 120
+  const along = [0]
+  let previous = cubicPoint(...points, 0)
+  let total = 0
+  for (let i = 1; i <= samples; i += 1) {
+    const point = cubicPoint(...points, i / samples)
+    total += Math.hypot(point.x - previous.x, point.y - previous.y)
+    along.push(total)
+    previous = point
+  }
+
+  return {
+    length: total,
+    at(distance) {
+      const target = Math.max(0, Math.min(total, distance))
+      let index = 1
+      while (index < along.length - 1 && along[index] < target) index += 1
+      const segment = Math.max(along[index] - along[index - 1], 0.0001)
+      const t = (index - 1 + (target - along[index - 1]) / segment) / samples
+      const point = cubicPoint(...points, t)
+      const before = cubicPoint(...points, Math.max(0, t - 0.004))
+      const after = cubicPoint(...points, Math.min(1, t + 0.004))
+      return {
+        ...point,
+        angle: (Math.atan2(after.y - before.y, after.x - before.x) * 180) / Math.PI,
+      }
+    },
+  }
+}
+
+// A vintage brass pocket watch hanging from a curved linked chain. It keeps
+// live time with hour, minute and second hands. The watch hangs outside the
+// alarm panel, while the round alarm dial stays inside the box.
 export default function PocketWatch({
   now = new Date(),
   compact = false,
@@ -19,11 +69,11 @@ export default function PocketWatch({
   const id = (name) => `pw-${uid}-${name}`
 
   const s = compact ? 0.75 : 1
-  const cx = compact ? 62 : 80
+  const cx = compact ? 56 : 74
   const cy = compact ? 110 : 216
   const R = 64 * s
   const dialR = 52 * s
-  const vbW = compact ? 124 : 160
+  const vbW = compact ? 128 : 170
   const vbH = Math.ceil(cy + R + 6)
 
   const caseTop = cy - R
@@ -35,21 +85,29 @@ export default function PocketWatch({
   const bowY = crownTop - bowR + 1.6 * s
   const bowTop = bowY - bowR
 
-  // Chain links run from above the top edge down to the bow of the watch.
-  const chainStart = compact ? -8 : -10
+  // Chain links follow a right-hand arc from the page edge down into the bow.
+  // The start sits above the top edge so the chain appears to enter the page
+  // from outside.
+  const anchorX = cx + 86 * s
+  const chainStart = compact ? -3 : -4
   const chainEnd = bowTop + 1 * s
-  const chainCount = Math.max(
-    3,
-    Math.round((chainEnd - chainStart) / (14 * s)) + 1
-  )
-  const links = Array.from({ length: chainCount }, (_, index) => ({
-    x: cx,
-    y:
-      chainCount === 1
-        ? chainStart
-        : chainStart + ((chainEnd - chainStart) * index) / (chainCount - 1),
-    front: index % 2 === 0,
-  }))
+  const span = chainEnd - chainStart
+  const chain = curveLinks([
+    { x: anchorX, y: chainStart },
+    { x: anchorX + 2 * s, y: chainStart + span * 0.42 },
+    { x: cx, y: chainStart + span * 0.55 },
+    { x: cx, y: chainEnd },
+  ])
+  const spacing = 12.4 * s
+  const chainCount = Math.max(3, Math.round(chain.length / spacing) + 1)
+  const links = Array.from({ length: chainCount }, (_, index) => {
+    const link = chain.at((chain.length * index) / (chainCount - 1))
+    return {
+      ...link,
+      rotation: link.angle - 90,
+      front: index % 2 === 0,
+    }
+  })
 
   const numR = 38.5 * s
   const numFont = 12 * s
@@ -116,30 +174,33 @@ export default function PocketWatch({
         </radialGradient>
       </defs>
 
-      {/* Chain: alternating face-on and edge-on oval links */}
+      {/* Curved chain: alternating face-on and edge-on links follow the curve */}
       <g>
         {links.map((link, index) => {
-          const rx = (link.front ? 5 * s : 2.7 * s)
-          const ry = 9.2 * s
+          const rx = (link.front ? 4.9 * s : 2.5 * s)
+          const ry = 8.7 * s
+          const turn = `rotate(${link.rotation.toFixed(2)} ${link.x.toFixed(2)} ${link.y.toFixed(2)})`
           return (
-            <g key={index}>
+            <g key={index} data-chain-link="true">
               <ellipse
                 cx={link.x}
                 cy={link.y}
                 rx={rx}
                 ry={ry}
+                transform={turn}
                 fill="none"
                 stroke="#57370e"
-                strokeWidth={3.3 * s}
+                strokeWidth={3.2 * s}
               />
               <ellipse
                 cx={link.x}
                 cy={link.y}
                 rx={rx}
                 ry={ry}
+                transform={turn}
                 fill="none"
                 stroke={`url(#${id('chain')})`}
-                strokeWidth={2.1 * s}
+                strokeWidth={2 * s}
               />
             </g>
           )

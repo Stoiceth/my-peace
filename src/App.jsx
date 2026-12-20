@@ -36,6 +36,7 @@ import StudyHub from './components/StudyHub'
 import Admin from './components/Admin'
 import DailyNote from './components/DailyNote'
 import AlarmRinging from './components/AlarmRinging'
+import HangingClock from './components/HangingClock'
 import useCloudSync from './hooks/useCloudSync'
 import useAdmin from './hooks/useAdmin'
 import { useFocusTimer } from './hooks/useFocusTimer'
@@ -604,7 +605,9 @@ export default function App() {
         <div className="absolute bottom-[8%] right-[8%] h-[14rem] w-[14rem] rounded-full bg-cream-200/20 blur-[80px] sm:right-[12%] sm:h-[22rem] sm:w-[22rem] sm:blur-[100px]" />
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pb-24 py-8 sm:py-12 md:pb-12">
+      <HangingClock />
+
+      <div className="mx-auto max-w-6xl px-4 pb-24 py-8 sm:py-12 md:pb-12 xl:pr-28 min-[1480px]:pr-4">
         {view !== 'study' && (
           <EntryTopBar dimension={dimension}>
             <TopBar
