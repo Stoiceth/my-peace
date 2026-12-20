@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { todayStr } from '../hooks/useTasks'
 import {
   RANGES,
   bucketSeries,
   buildAnalytics,
 } from '../lib/analytics'
+import InsightDetail from './InsightDetail'
 
 const PRIORITY_META = {
   high: { label: 'High', bar: 'bg-wine-700', dot: 'bg-wine-700' },
@@ -35,45 +36,107 @@ function shortDate(key) {
   })
 }
 
+function ExpandBadge() {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/35 text-wine-500 transition-colors group-hover:bg-white/70 group-hover:text-wine-800"
+    >
+      <svg className="h-2.5 w-2.5" viewBox="0 0 12 12" fill="none">
+        <path
+          d="M4.5 2H2v2.5M7.5 10H10V7.5M2 2l3 3M10 10 7 7"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  )
+}
+
 // Insights box: the shell is a still hover target while the frame zooms
 // on hover. Its content animations are driven by .view-enter in CSS, so
-// they only play when the Insights section mounts.
-function Box({ as: Shell = 'div', className = '', frameClassName = '', children }) {
+// they only play when the Insights section mounts. A full-bleed button opens
+// the detailed read-out for the box.
+function Box({
+  as: Shell = 'div',
+  className = '',
+  frameClassName = '',
+  onOpen,
+  openLabel,
+  insightId,
+  children,
+}) {
   return (
     <Shell className={`zoom-shell ${className}`}>
-      <div className={`zoom-frame ${frameClassName}`}>{children}</div>
+      <div className={`zoom-frame group relative ${frameClassName}`}>
+        {children}
+        {onOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={openLabel}
+            data-insight-box={insightId}
+            className="absolute inset-0 z-10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/60 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-100"
+            style={{ borderRadius: 'inherit' }}
+          />
+        )}
+      </div>
     </Shell>
   )
 }
 
-function Card({ title, hint, children, className = '' }) {
+function Card({
+  title,
+  hint,
+  children,
+  className = '',
+  onOpen,
+  insightId,
+  openLabel,
+}) {
   return (
     <Box
       as="section"
       className={className}
       frameClassName="zoom-frame--card glass rounded-[1.75rem] p-5"
+      onOpen={onOpen}
+      insightId={insightId}
+      openLabel={openLabel || `Open ${title} details`}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
           {title}
         </h2>
-        {hint && (
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-            {hint}
-          </p>
-        )}
+        <div className="flex flex-shrink-0 items-center gap-2">
+          {hint && (
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
+              {hint}
+            </p>
+          )}
+          <ExpandBadge />
+        </div>
       </div>
       {children}
     </Box>
   )
 }
 
-function Stat({ label, value, hint }) {
+function Stat({ label, value, hint, onOpen, insightId }) {
   return (
-    <Box frameClassName="zoom-frame--stat glass rounded-2xl px-4 py-3.5">
-      <p className="fx-rise text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
-        {label}
-      </p>
+    <Box
+      frameClassName="zoom-frame--stat glass rounded-2xl px-4 py-3.5"
+      onOpen={onOpen}
+      insightId={insightId}
+      openLabel={`Open ${label} details`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="fx-rise text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
+          {label}
+        </p>
+        <ExpandBadge />
+      </div>
       <p
         className="fx-rise mt-1.5 font-serif text-2xl font-semibold leading-none tabular-nums text-wine-900"
         style={{ '--fx-delay': '70ms' }}
@@ -189,6 +252,8 @@ export default function Analytics({
   quotes = [],
 }) {
   const [rangeId, setRangeId] = useState('week')
+  const [openInsight, setOpenInsight] = useState(null)
+  const closeInsight = useCallback(() => setOpenInsight(null), [])
   const range = RANGES.find((entry) => entry.id === rangeId) ?? RANGES[0]
   const today = todayStr()
 
@@ -279,25 +344,33 @@ export default function Analytics({
           label="Completed"
           value={data.completed}
           hint={`${data.created} created`}
+          insightId="completed"
+          onOpen={() => setOpenInsight('completed')}
         />
         <Stat
           label="Focus time"
           value={formatMinutes(data.focusMinutes)}
           hint={`${data.focusSessions} session${data.focusSessions === 1 ? '' : 's'}`}
+          insightId="focus-time"
+          onOpen={() => setOpenInsight('focus-time')}
         />
         <Stat
           label="Completion"
-          value={data.rate === null ? '–' : `${data.rate}%`}
+          value={data.rate === null ? '—' : `${data.rate}%`}
           hint={
             data.dueInRange
               ? `${data.dueDone}/${data.dueInRange} due done`
               : 'nothing due yet'
           }
+          insightId="completion"
+          onOpen={() => setOpenInsight('completion')}
         />
         <Stat
           label="Streak"
           value={`${data.streak}d`}
           hint={`${data.activeDays}/${data.days} active days`}
+          insightId="streak"
+          onOpen={() => setOpenInsight('streak')}
         />
       </div>
 
@@ -305,6 +378,8 @@ export default function Analytics({
         <Card
           title="Tasks completed"
           hint={bucketSize === 7 ? 'per week' : 'per day'}
+          insightId="tasks-completed"
+          onOpen={() => setOpenInsight('tasks-completed')}
         >
           <Bars entries={chartSeries} field="completed" />
         </Card>
@@ -312,6 +387,8 @@ export default function Analytics({
         <Card
           title="Focus time"
           hint={bucketSize === 7 ? 'minutes · per week' : 'minutes · per day'}
+          insightId="focus-chart"
+          onOpen={() => setOpenInsight('focus-chart')}
         >
           <Bars entries={chartSeries} field="focus" tone="focus" />
         </Card>
@@ -319,6 +396,8 @@ export default function Analytics({
         <Card
           title="Completion rate"
           hint={`${range.label.toLowerCase()}`}
+          insightId="completion-rate"
+          onOpen={() => setOpenInsight('completion-rate')}
         >
           <div className="mt-3 flex items-center gap-5">
             <Ring value={ringValue} />
@@ -364,7 +443,12 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Weekly rhythm" hint="by weekday">
+        <Card
+          title="Weekly rhythm"
+          hint="by weekday"
+          insightId="weekly-rhythm"
+          onOpen={() => setOpenInsight('weekly-rhythm')}
+        >
           <div className="mt-4 flex h-24 items-end gap-2" aria-hidden="true">
             {data.weekday.map((day, index) => {
               const max = Math.max(1, ...data.weekday.map((entry) => entry.completed))
@@ -398,7 +482,12 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Next 7 days" hint="open tasks">
+        <Card
+          title="Next 7 days"
+          hint="open tasks"
+          insightId="next-7-days"
+          onOpen={() => setOpenInsight('next-7-days')}
+        >
           <div className="mt-4 space-y-1.5">
             {data.workload.map((day, index) => {
               const total = day.open + day.done
@@ -448,7 +537,12 @@ export default function Analytics({
           </p>
         </Card>
 
-        <Card title="Consistency" hint="last 12 weeks">
+        <Card
+          title="Consistency"
+          hint="last 12 weeks"
+          insightId="consistency"
+          onOpen={() => setOpenInsight('consistency')}
+        >
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
             <div className="grid w-full min-w-0 grid-flow-col grid-cols-12 grid-rows-7 gap-1 sm:flex-1 sm:gap-1.5">
               {data.heat.map((day, index) => {
@@ -480,7 +574,11 @@ export default function Analytics({
           </div>
         </Card>
 
-        <Card title="Open by priority">
+        <Card
+          title="Open by priority"
+          insightId="open-by-priority"
+          onOpen={() => setOpenInsight('open-by-priority')}
+        >
           <ul className="mt-4 space-y-2">
             {data.priorities.map((entry, index) => {
               const meta = PRIORITY_META[entry.level]
@@ -511,7 +609,12 @@ export default function Analytics({
         </Card>
       </div>
 
-      <Card title="What I notice" className="mt-5">
+      <Card
+        title="What I notice"
+        className="mt-5"
+        insightId="what-i-notice"
+        onOpen={() => setOpenInsight('what-i-notice')}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <ul className="mt-1 min-w-0 flex-1 space-y-2">
             {data.insights.length ? (
@@ -534,7 +637,7 @@ export default function Analytics({
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-wine-600/25 bg-white/40 px-3.5 py-2 text-[11px] font-semibold text-wine-800 transition-colors hover:bg-white/70"
+            className="relative z-20 inline-flex flex-shrink-0 items-center gap-1.5 rounded-full border border-wine-600/25 bg-white/40 px-3.5 py-2 text-[11px] font-semibold text-wine-800 transition-colors hover:bg-white/70"
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path
@@ -556,6 +659,17 @@ export default function Analytics({
           {data.extra.quotes} quotes
         </p>
       </Card>
+
+      {openInsight && (
+        <InsightDetail
+          id={openInsight}
+          data={data}
+          chartSeries={chartSeries}
+          range={range}
+          onClose={closeInsight}
+          onExport={exportCsv}
+        />
+      )}
     </div>
   )
 }

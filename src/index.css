@@ -197,6 +197,14 @@
     animation: day-zoom-out 200ms cubic-bezier(0.4, 0, 0.8, 0.3) both;
   }
 
+  .animate-insight-in {
+    animation: insight-in 280ms cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
+  }
+
+  .animate-insight-out {
+    animation: insight-out 180ms cubic-bezier(0.4, 0, 0.8, 0.3) both;
+  }
+
   /* Insights hover: a minimal springy zoom with a soft shadow bloom.
      The shell stays still as the hover target, so the card never slips
      out from under the pointer. */
@@ -523,6 +531,28 @@
   }
 }
 
+@keyframes insight-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes insight-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -818,6 +848,8 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-day-zoom,
   .animate-day-zoom-out,
+  .animate-insight-in,
+  .animate-insight-out,
   .animate-head-bob,
   .animate-float-a,
   .animate-float-b,

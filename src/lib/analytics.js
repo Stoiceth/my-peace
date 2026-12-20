@@ -105,19 +105,57 @@ export function buildAnalytics({
   const byDay = new Map(
     keys.map((key) => [key, { key, created: 0, completed: 0, due: 0, focus: 0 }])
   )
+  const createdTasksInRange = []
+  const completedTasksInRange = []
+  const focusSessionsInRange = []
   tasks.forEach((task) => {
     const created = isoToKey(task.createdAt)
-    if (byDay.has(created)) byDay.get(created).created += 1
+    if (byDay.has(created)) {
+      byDay.get(created).created += 1
+      createdTasksInRange.push({
+        id: task.id,
+        title: task.title,
+        priority: task.priority ?? 'none',
+        dueDate: task.dueDate || null,
+        completed: Boolean(task.completed),
+        key: created,
+      })
+    }
     if (task.completed) {
       const done = isoToKey(task.completedAt)
-      if (byDay.has(done)) byDay.get(done).completed += 1
+      if (byDay.has(done)) {
+        byDay.get(done).completed += 1
+        completedTasksInRange.push({
+          id: task.id,
+          title: task.title,
+          priority: task.priority ?? 'none',
+          dueDate: task.dueDate || null,
+          completedAt: task.completedAt,
+          key: done,
+        })
+      }
     }
     if (task.dueDate && byDay.has(task.dueDate)) byDay.get(task.dueDate).due += 1
   })
   sessions.forEach((session) => {
     const day = isoToKey(session.endedAt)
-    if (byDay.has(day)) byDay.get(day).focus += session.minutes ?? 0
+    if (byDay.has(day)) {
+      byDay.get(day).focus += session.minutes ?? 0
+      focusSessionsInRange.push({
+        id: session.id,
+        key: day,
+        endedAt: session.endedAt,
+        minutes: session.minutes ?? 0,
+        title: session.taskTitle || (session.subjectName ? `Study ${session.subjectName}` : 'Open focus'),
+      })
+    }
   })
+  completedTasksInRange.sort((a, b) =>
+    String(b.completedAt).localeCompare(String(a.completedAt))
+  )
+  focusSessionsInRange.sort((a, b) =>
+    String(b.endedAt).localeCompare(String(a.endedAt))
+  )
   const series = [...byDay.values()]
 
   const completed = series.reduce((sum, entry) => sum + entry.completed, 0)
@@ -131,6 +169,16 @@ export function buildAnalytics({
 
   const dueInRange = tasks.filter((task) => inRange(task.dueDate))
   const dueDone = dueInRange.filter((task) => task.completed)
+  const dueTasksInRange = dueInRange
+    .map((task) => ({
+      id: task.id,
+      title: task.title,
+      dueDate: task.dueDate,
+      priority: task.priority ?? 'none',
+      completed: Boolean(task.completed),
+      overdue: !task.completed && task.dueDate < today,
+    }))
+    .sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0))
   const rate = dueInRange.length
     ? Math.round((dueDone.length / dueInRange.length) * 100)
     : null
@@ -176,26 +224,53 @@ export function buildAnalytics({
       heatCounts.set(day, heatCounts.get(day) + (session.minutes ?? 0) / 25)
     }
   })
-  const heat = heatKeys.map((key) => ({
-    key,
-    level: Math.min(4, Math.ceil(heatCounts.get(key) ?? 0)),
-  }))
+  const heat = heatKeys.map((key) => {
+    const count = heatCounts.get(key) ?? 0
+    return {
+      key,
+      count: Math.round(count * 100) / 100,
+      level: Math.min(4, Math.ceil(count)),
+    }
+  })
 
   const workload = []
   for (let offset = 0; offset < 7; offset += 1) {
     const key = shiftKey(today, offset)
+    const dayOpen = open.filter((task) => task.dueDate === key)
+    const dayDone = tasks.filter(
+      (task) => task.dueDate === key && task.completed
+    )
     workload.push({
       key,
-      open: open.filter((task) => task.dueDate === key).length,
-      done: tasks.filter((task) => task.dueDate === key && task.completed)
-        .length,
+      open: dayOpen.length,
+      done: dayDone.length,
+      openTasks: dayOpen.map((task) => task.title),
+      doneTasks: dayDone.map((task) => task.title),
     })
   }
 
-  const priorities = ['high', 'medium', 'low', 'none'].map((level) => ({
-    level,
-    count: open.filter((task) => (task.priority ?? 'none') === level).length,
-  }))
+  const priorities = ['high', 'medium', 'low', 'none'].map((level) => {
+    const items = open.filter((task) => (task.priority ?? 'none') === level)
+    return {
+      level,
+      count: items.length,
+      tasks: items
+        .map((task) => ({
+          id: task.id,
+          title: task.title,
+          dueDate: task.dueDate || null,
+          overdue: Boolean(task.dueDate && task.dueDate < today),
+          dueToday: task.dueDate === today,
+        }))
+        .sort((a, b) => {
+          if (a.overdue !== b.overdue) return a.overdue ? -1 : 1
+          if (a.dueDate && b.dueDate) {
+            return a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0
+          }
+          return a.dueDate ? -1 : b.dueDate ? 1 : 0
+        }),
+    }
+  })
 
   const insights = []
   if (overdue.length) {
@@ -258,6 +333,10 @@ export function buildAnalytics({
     created,
     focusMinutes,
     focusSessions,
+    focusSessionsInRange,
+    completedTasksInRange,
+    createdTasksInRange,
+    dueTasksInRange,
     rate,
     dueInRange: dueInRange.length,
     dueDone: dueDone.length,
