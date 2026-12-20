@@ -210,10 +210,12 @@ export default function App() {
   const prevViewRef = useRef(view)
   // Crossing between the main app and Study Hub is a dimension switch, not a
   // plain section change. The flag is timed so later re-renders cannot cut the
-  // arrival animation short, and a short curtain covers the hop.
+  // arrival animation short, and a short curtain covers the hop. A layout
+  // effect paints the curtain in the same frame as the new view, so the page
+  // never flashes before it is covered.
   const [dimension, setDimension] = useState(false)
   const [crossing, setCrossing] = useState(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const prev = prevViewRef.current
     prevViewRef.current = view
     if (prev === view || (view !== 'study' && prev !== 'study')) {
@@ -1059,7 +1061,7 @@ export default function App() {
         <BootScreen
           key={view}
           quick
-          minMs={520}
+          minMs={500}
           exitMs={320}
           subtitle={
             view === 'study' ? 'crossing into Study Hub' : 'returning to My Peace'

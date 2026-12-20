@@ -426,9 +426,19 @@
     pointer-events: none;
   }
 
-  /* A shorter curtain for hopping between the app and Study Hub. */
+  /* A shorter curtain for hopping between the app and Study Hub. It eases in
+     instead of popping, then fades out when leaving. */
   .boot-quick {
+    animation: curtain-in 200ms ease-out both;
     transition-duration: 320ms, 320ms;
+  }
+
+  .boot-quick.boot-leaving {
+    animation: none;
+  }
+
+  .boot-quick.boot-leaving .boot-mark {
+    animation-duration: 260ms;
   }
 
   .boot-quick .boot-fill {
@@ -742,6 +752,15 @@
   }
 }
 
+@keyframes curtain-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes section-reveal {
   from {
     opacity: 0.25;
@@ -854,7 +873,8 @@
   .boot-sheen,
   .boot-hint,
   .view-enter,
-  .dimension-enter {
+  .dimension-enter,
+  .boot-quick {
     animation: none;
   }
 
