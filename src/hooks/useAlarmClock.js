@@ -44,13 +44,14 @@ export function formatAlarmTime(time) {
   })
 }
 
-function emptyAlarm(time = DEFAULT_TIME) {
+function emptyAlarm(time = DEFAULT_TIME, snoozeEnabled = true) {
   return {
     enabled: false,
     time,
     nextAt: null,
     snoozed: false,
     ringing: false,
+    snoozeEnabled,
   }
 }
 
@@ -63,7 +64,8 @@ function loadAlarm() {
       return emptyAlarm()
     }
     const time = isValidAlarmTime(parsed.time) ? parsed.time : DEFAULT_TIME
-    if (!parsed.enabled) return emptyAlarm(time)
+    const snoozeEnabled = parsed.snoozeEnabled !== false
+    if (!parsed.enabled) return emptyAlarm(time, snoozeEnabled)
 
     const now = Date.now()
     let nextAt = Number.isFinite(parsed.nextAt)
@@ -83,7 +85,7 @@ function loadAlarm() {
       }
     }
 
-    return { enabled: true, time, nextAt, snoozed, ringing }
+    return { enabled: true, time, nextAt, snoozed, ringing, snoozeEnabled }
   } catch {
     return emptyAlarm()
   }
@@ -101,12 +103,19 @@ export function useAlarmClock() {
           time: alarm.time,
           nextAt: alarm.nextAt,
           snoozed: alarm.snoozed,
+          snoozeEnabled: alarm.snoozeEnabled,
         })
       )
     } catch {
       // keep working in memory if storage is unavailable
     }
-  }, [alarm.enabled, alarm.time, alarm.nextAt, alarm.snoozed])
+  }, [
+    alarm.enabled,
+    alarm.time,
+    alarm.nextAt,
+    alarm.snoozed,
+    alarm.snoozeEnabled,
+  ])
 
   useEffect(() => {
     if (!alarm.enabled || alarm.ringing || !alarm.nextAt) return undefined
@@ -147,20 +156,21 @@ export function useAlarmClock() {
   const setAlarmTime = useCallback((time) => {
     if (!isValidAlarmTime(time)) return false
     stopAlarm()
-    setAlarm({
+    setAlarm((prev) => ({
       enabled: true,
       time,
       nextAt: nextAlarmAt(time),
       snoozed: false,
       ringing: false,
-    })
+      snoozeEnabled: prev.snoozeEnabled !== false,
+    }))
     return true
   }, [])
 
   const turnOffAlarm = useCallback(() => {
     stopAlarm()
     setAlarm((prev) => ({
-      ...emptyAlarm(prev.time),
+      ...emptyAlarm(prev.time, prev.snoozeEnabled !== false),
     }))
   }, [])
 
@@ -183,6 +193,16 @@ export function useAlarmClock() {
     stopAlarm()
     setAlarm((prev) => {
       if (!prev.enabled) return { ...prev, ringing: false }
+      if (prev.snoozeEnabled === false) {
+        return {
+          ...prev,
+          ringing: false,
+          snoozed: false,
+          nextAt: isValidAlarmTime(prev.time)
+            ? nextAlarmAt(prev.time)
+            : prev.nextAt,
+        }
+      }
       return {
         ...prev,
         ringing: false,
@@ -192,11 +212,16 @@ export function useAlarmClock() {
     })
   }, [])
 
+  const setSnoozeEnabled = useCallback((value) => {
+    setAlarm((prev) => ({ ...prev, snoozeEnabled: Boolean(value) }))
+  }, [])
+
   return {
     ...alarm,
     setAlarmTime,
     turnOffAlarm,
     stopRinging,
     snoozeAlarm,
+    setSnoozeEnabled,
   }
 }

@@ -77,12 +77,16 @@ export function clearCustomSound() {
   }
 }
 
-function playCustom() {
+function clampVolume(value) {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1
+}
+
+function playCustom(volume = loadSoundPrefs().volume) {
   const src = loadCustomSound()
   if (!src) return false
   if (customAudio) customAudio.pause()
   customAudio = new Audio(src)
-  customAudio.volume = 0.9
+  customAudio.volume = 0.9 * clampVolume(volume)
   customAudio.play().catch(() => {})
   return true
 }
@@ -114,11 +118,12 @@ function schedulePhrase(ctx, master, notes, rounds) {
 }
 
 export function playTone(kind = 'chime') {
-  if (kind === 'custom') return playCustom()
+  const volume = clampVolume(loadSoundPrefs().volume)
+  if (kind === 'custom') return playCustom(volume)
   const ctx = primeAudio()
   if (!ctx) return false
   const master = ctx.createGain()
-  master.gain.value = 0.16
+  master.gain.value = 0.16 * volume
   master.connect(ctx.destination)
   schedulePhrase(ctx, master, NOTES[kind] ?? NOTES.chime, 2)
   return true
@@ -156,12 +161,13 @@ export function stopAlarm() {
 
 export function startAlarm(kind = 'chime') {
   stopAlarm()
+  const volume = clampVolume(loadSoundPrefs().volume)
   if (kind === 'custom') {
     const src = loadCustomSound()
     if (!src) return false
     const audio = new Audio(src)
     audio.loop = true
-    audio.volume = 0.9
+    audio.volume = 0.9 * volume
     alarmLoop = { kind, timer: null, master: null, audio, stopped: false }
     audio.play().catch(() => {})
     return true
@@ -175,12 +181,13 @@ export function startAlarm(kind = 'chime') {
   )
   const cycleMs = Math.max(2500, (phrase * 2 + 0.55 + 0.8) * 1000)
   const master = ctx.createGain()
-  master.gain.value = 0.16
+  master.gain.value = 0.16 * volume
   master.connect(ctx.destination)
   const loop = { kind, timer: null, master, audio: null, stopped: false }
   alarmLoop = loop
   function cycle() {
     if (loop.stopped) return
+    master.gain.value = 0.16 * clampVolume(loadSoundPrefs().volume)
     schedulePhrase(ctx, master, notes, 2)
     loop.timer = setTimeout(cycle, cycleMs)
   }
@@ -196,12 +203,18 @@ export function loadSoundPrefs() {
     const parsed = raw ? JSON.parse(raw) : null
     const known = TONES.some((tone) => tone.id === parsed?.tone)
     const custom = parsed?.tone === 'custom' && Boolean(loadCustomSound())
+    const rawVolume = parsed?.volume
+    const volume =
+      rawVolume == null || !Number.isFinite(Number(rawVolume))
+        ? 1
+        : clampVolume(Number(rawVolume))
     return {
       enabled: parsed?.enabled !== false,
       tone: known ? parsed.tone : custom ? 'custom' : 'chime',
+      volume,
     }
   } catch {
-    return { enabled: true, tone: 'chime' }
+    return { enabled: true, tone: 'chime', volume: 1 }
   }
 }
 

@@ -73,7 +73,9 @@ export default function AlarmRinging({ alarm }) {
               Time to wake up
             </h2>
             <p id="alarm-ringing-desc" className="mt-1 text-xs text-wine-700">
-              Stop the chime, or take five more minutes.
+              {alarm.snoozeEnabled === false
+                ? 'Stop the chime to silence it.'
+                : 'Stop the chime, or take five more minutes.'}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
@@ -84,13 +86,15 @@ export default function AlarmRinging({ alarm }) {
               >
                 Stop alarm
               </button>
-              <button
-                type="button"
-                onClick={snoozeAlarm}
-                className="rounded-full border border-white/70 bg-white/50 px-4 py-2 text-sm font-medium text-wine-800 transition-colors hover:bg-white/75"
-              >
-                Snooze 5 min
-              </button>
+              {alarm.snoozeEnabled !== false && (
+                <button
+                  type="button"
+                  onClick={snoozeAlarm}
+                  className="rounded-full border border-white/70 bg-white/50 px-4 py-2 text-sm font-medium text-wine-800 transition-colors hover:bg-white/75"
+                >
+                  Snooze 5 min
+                </button>
+              )}
             </div>
           </div>
         </div>
