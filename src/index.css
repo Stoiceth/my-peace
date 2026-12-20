@@ -426,42 +426,6 @@
     pointer-events: none;
   }
 
-  /* Universe hop: a card lands over the page, then swipes away. */
-  .dimension-stage {
-    position: fixed;
-    inset: 0;
-    z-index: 120;
-    display: grid;
-    place-items: center;
-    perspective: 1600px;
-  }
-
-  .dimension-card {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background:
-      radial-gradient(
-        38rem 28rem at 50% 34%,
-        color-mix(in srgb, var(--color-wine-600) 70%, transparent),
-        transparent 70%
-      ),
-      linear-gradient(
-        165deg,
-        var(--color-wine-950) 0%,
-        var(--color-wine-900) 46%,
-        color-mix(in srgb, var(--color-wine-950) 65%, black) 100%
-      );
-    box-shadow: 0 60px 120px -50px rgba(0, 0, 0, 0.9);
-    animation: card-land 300ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
-  }
-
-  .dimension-card-leaving {
-    animation: card-swipe 320ms cubic-bezier(0.45, 0, 0.7, 0.3) both;
-  }
-
   .boot-mark {
     animation: boot-mark-in 900ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
   }
@@ -517,9 +481,20 @@
     animation: view-in 540ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
   }
 
-  /* Crossing between the main app and Study Hub: a deeper arrival. */
+  /* Crossing between the main app and Study Hub: the page itself slides in
+     from the top (Study Hub) or the bottom (My Peace). */
   .dimension-enter {
-    animation: dimension-in 720ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+    animation-duration: 680ms;
+    animation-timing-function: cubic-bezier(0.22, 0.9, 0.3, 1);
+    animation-fill-mode: both;
+  }
+
+  .dimension-from-top {
+    animation-name: dimension-from-top;
+  }
+
+  .dimension-from-bottom {
+    animation-name: dimension-from-bottom;
   }
 }
 
@@ -734,41 +709,21 @@
   }
 }
 
-@keyframes dimension-in {
-  0% {
-    opacity: 0;
-    transform: scale(1.045);
-    filter: blur(14px) saturate(0.65);
+@keyframes dimension-from-top {
+  from {
+    transform: translate3d(0, -100vh, 0);
   }
-  45% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-    filter: none;
+  to {
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes card-land {
-  0% {
-    opacity: 0;
-    transform: translateX(64px) rotateY(-12deg) scale(0.985);
+@keyframes dimension-from-bottom {
+  from {
+    transform: translate3d(0, 100vh, 0);
   }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes card-swipe {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(-72px) rotateY(12deg) scale(0.985);
+  to {
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -884,9 +839,7 @@
   .boot-sheen,
   .boot-hint,
   .view-enter,
-  .dimension-enter,
-  .dimension-card,
-  .dimension-card-leaving {
+  .dimension-enter {
     animation: none;
   }
 

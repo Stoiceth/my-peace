@@ -24,7 +24,6 @@ import AiAssistant from './components/AiAssistant'
 import FloatingStoiz from './components/FloatingStoiz'
 import TopBar from './components/TopBar'
 import BootScreen from './components/BootScreen'
-import DimensionCard from './components/DimensionCard'
 import Hero from './components/Hero'
 import NotesBoard from './components/NotesBoard'
 import Journal from './components/Journal'
@@ -107,8 +106,11 @@ function readDailyState() {
 // Main view shell. It remounts on every section change; `fx-run` switches
 // on just for that mount so inner card animations play once, and later
 // in-section updates or hovers stay completely still.
-function ViewShell({ viewKey, booting, dimension = false, skipFx = false, children }) {
+function ViewShell({ viewKey, booting, dimension = null, skipFx = false, children }) {
   const [running, setRunning] = useState(false)
+  // The shell remounts per view, so the first dimension value is the whole
+  // story; later renders must not restart or cancel the slide.
+  const [entryDimension] = useState(dimension)
   // The shell remounts per view, so the first skipFx value is the whole story;
   // later renders must not restart or cancel the entrance animations.
   const [skipOnce] = useState(skipFx)
@@ -132,12 +134,34 @@ function ViewShell({ viewKey, booting, dimension = false, skipFx = false, childr
 
   return (
     <main
-      className={`${booting ? 'opacity-0' : dimension ? 'dimension-enter' : 'view-enter'} ${
-        running ? 'fx-run' : ''
-      }`}
+      className={`${
+        booting
+          ? 'opacity-0'
+          : entryDimension
+            ? `dimension-enter dimension-from-${entryDimension}`
+            : 'view-enter'
+      } ${running ? 'fx-run' : ''}`}
     >
       {children}
     </main>
+  )
+}
+
+// The top bar belongs to the main page, so it rides the same slide when
+// coming home from Study Hub. It unmounts inside Study Hub, which means the
+// first dimension value on this mount is all it needs to freeze.
+function EntryTopBar({ dimension, children }) {
+  const [entryDimension] = useState(dimension)
+  return (
+    <div
+      className={
+        entryDimension
+          ? `dimension-enter dimension-from-${entryDimension}`
+          : undefined
+      }
+    >
+      {children}
+    </div>
   )
 }
 
@@ -212,31 +236,22 @@ export default function App() {
   const now = new Date()
   const [view, setView] = useState(viewFromHash)
   // Crossing between the main app and Study Hub is a dimension switch, not a
-  // plain section change, so it gets its own arrival animation.
+  // plain section change: the new page slides in from its own edge, so no
+  // loading screen sits between the two. The direction is read during the
+  // first render, before the ref catches up, and ViewShell freezes it for the
+  // life of that mount so the slide never restarts.
   const prevViewRef = useRef(view)
-  // Crossing between the main app and Study Hub is a dimension switch, not a
-  // plain section change. The flag is timed so later re-renders cannot cut the
-  // arrival animation short, and a short curtain covers the hop. A layout
-  // effect paints the curtain in the same frame as the new view, so the page
-  // never flashes before it is covered.
-  // During a dimension switch the curtain covers everything, so the normal
-  // card stagger would only finish late, after the curtain lifts. Skip it and
-  // let the curtain + dimension arrival be the whole transition.
-  const crossingNow =
-    prevViewRef.current !== view &&
-    (view === 'study' || prevViewRef.current === 'study')
-  const [dimension, setDimension] = useState(false)
-  const [crossing, setCrossing] = useState(false)
+  const dimension =
+    prevViewRef.current === view
+      ? null
+      : view === 'study'
+        ? 'top'
+        : prevViewRef.current === 'study'
+          ? 'bottom'
+          : null
+  const crossingNow = dimension !== null
   useLayoutEffect(() => {
-    const prev = prevViewRef.current
     prevViewRef.current = view
-    if (prev === view || (view !== 'study' && prev !== 'study')) {
-      return undefined
-    }
-    setDimension(true)
-    setCrossing(true)
-    const timer = setTimeout(() => setDimension(false), 800)
-    return () => clearTimeout(timer)
   }, [view])
   // Remembers which board inside the merged Notes & Motivation section was
   // open last, so the single dock button returns there.
@@ -574,7 +589,7 @@ export default function App() {
 
   return (
     <ProfileContext.Provider value={profile}>
-      <div className="relative min-h-screen overflow-x-clip text-wine-900">
+      <div className="relative min-h-screen overflow-clip text-wine-900">
       {/* Soft colour blooms behind the glass */}
       <div
         aria-hidden="true"
@@ -588,15 +603,17 @@ export default function App() {
 
       <div className="mx-auto max-w-6xl px-4 pb-24 py-8 sm:py-12 md:pb-12">
         {view !== 'study' && (
-          <TopBar
-            onHome={() => navigate('home')}
-            onKeep={() => setKeepOpen(true)}
-            keepCount={trash.entries.length}
-            stoizHidden={stoizHidden}
-            onToggleStoiz={toggleStoiz}
-            syncStatus={sync.status}
-            onSync={() => setSyncOpen(true)}
-          />
+          <EntryTopBar dimension={dimension}>
+            <TopBar
+              onHome={() => navigate('home')}
+              onKeep={() => setKeepOpen(true)}
+              keepCount={trash.entries.length}
+              stoizHidden={stoizHidden}
+              onToggleStoiz={toggleStoiz}
+              syncStatus={sync.status}
+              onSync={() => setSyncOpen(true)}
+            />
+          </EntryTopBar>
         )}
 
         <ViewShell
@@ -1044,15 +1061,6 @@ export default function App() {
       />
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
-      {!booting && crossing && (
-        <DimensionCard
-          key={view}
-          subtitle={
-            view === 'study' ? 'crossing into Study Hub' : 'returning to My Peace'
-          }
-          onDone={() => setCrossing(false)}
-        />
-      )}
       <DailyNote quote={dailyNote} onContinue={finishDailyNote} />
       </div>
     </ProfileContext.Provider>
