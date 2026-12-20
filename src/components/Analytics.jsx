@@ -36,25 +36,6 @@ function shortDate(key) {
   })
 }
 
-function ExpandBadge() {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border border-white/60 bg-white/35 text-wine-500 transition-colors group-hover:bg-white/70 group-hover:text-wine-800"
-    >
-      <svg className="h-2.5 w-2.5" viewBox="0 0 12 12" fill="none">
-        <path
-          d="M4.5 2H2v2.5M7.5 10H10V7.5M2 2l3 3M10 10 7 7"
-          stroke="currentColor"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  )
-}
-
 // Insights box: the shell is a still hover target while the frame zooms
 // on hover. Its content animations are driven by .view-enter in CSS, so
 // they only play when the Insights section mounts. A full-bleed button opens
@@ -70,7 +51,7 @@ function Box({
 }) {
   return (
     <Shell className={`zoom-shell ${className}`}>
-      <div className={`zoom-frame group relative ${frameClassName}`}>
+      <div className={`zoom-frame relative ${frameClassName}`}>
         {children}
         {onOpen && (
           <button
@@ -109,14 +90,11 @@ function Card({
         <h2 className="font-serif text-lg font-semibold leading-tight text-wine-900">
           {title}
         </h2>
-        <div className="flex flex-shrink-0 items-center gap-2">
-          {hint && (
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
-              {hint}
-            </p>
-          )}
-          <ExpandBadge />
-        </div>
+        {hint && (
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-wine-500">
+            {hint}
+          </p>
+        )}
       </div>
       {children}
     </Box>
@@ -131,12 +109,9 @@ function Stat({ label, value, hint, onOpen, insightId }) {
       insightId={insightId}
       openLabel={`Open ${label} details`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <p className="fx-rise text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
-          {label}
-        </p>
-        <ExpandBadge />
-      </div>
+      <p className="fx-rise text-[9px] font-semibold uppercase tracking-[0.18em] text-wine-600">
+        {label}
+      </p>
       <p
         className="fx-rise mt-1.5 font-serif text-2xl font-semibold leading-none tabular-nums text-wine-900"
         style={{ '--fx-delay': '70ms' }}
