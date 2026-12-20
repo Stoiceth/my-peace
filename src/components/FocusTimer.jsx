@@ -12,6 +12,7 @@ import {
   saveSoundPrefs,
 } from '../lib/sound'
 import Hourglass from './Hourglass'
+import AlarmClock from './AlarmClock'
 
 const PRESETS = [5, 15, 25, 45, 60]
 
@@ -30,6 +31,7 @@ export default function FocusTimer({
   toggleTask,
   sessions,
   timer,
+  alarm,
   embedded = false,
 }) {
   const {
@@ -325,6 +327,8 @@ export default function FocusTimer({
         </section>
 
         <div className="min-w-0 space-y-6">
+          {alarm && <AlarmClock alarm={alarm} sound={sound} />}
+
           <section className="glass fx-stagger rounded-[1.75rem] p-5">
             <h2 className="font-serif text-xl font-semibold leading-none text-wine-900">
               Set your session

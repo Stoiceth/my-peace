@@ -35,9 +35,11 @@ import Analytics from './components/Analytics'
 import StudyHub from './components/StudyHub'
 import Admin from './components/Admin'
 import DailyNote from './components/DailyNote'
+import AlarmRinging from './components/AlarmRinging'
 import useCloudSync from './hooks/useCloudSync'
 import useAdmin from './hooks/useAdmin'
 import { useFocusTimer } from './hooks/useFocusTimer'
+import { useAlarmClock } from './hooks/useAlarmClock'
 import { ProfileContext } from './lib/profileContext'
 import { applyAccent } from './lib/accent'
 
@@ -347,6 +349,7 @@ export default function App() {
   }, [tasks, study.subjects, study.tasks])
 
   const focusTimer = useFocusTimer({ addSession, tasks: focusTargets })
+  const alarm = useAlarmClock()
   const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
   const trash = useTrash()
   const {
@@ -939,6 +942,7 @@ export default function App() {
           <StudyHub
             sessions={sessions}
             timer={focusTimer}
+            alarm={alarm}
             focusTasks={focusTargets}
             onToggleFocusTarget={toggleFocusTarget}
           />
@@ -1062,6 +1066,7 @@ export default function App() {
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
       <DailyNote quote={dailyNote} onContinue={finishDailyNote} />
+      <AlarmRinging alarm={alarm} />
       </div>
     </ProfileContext.Provider>
   )

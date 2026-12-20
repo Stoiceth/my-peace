@@ -162,7 +162,7 @@ const TEXT = {
     taskNotes: ({ list }) => `Notes on your open tasks:\n${list}`,
     taskNotesEmpty: 'No open task has notes yet.',
     thanks: 'Anytime. Take it gently.',
-    recurrence: { daily: 'daily', weekly: 'weekly', monthly: 'monthly' },
+    recurrence: { daily: 'daily', weekly: 'weekly', monthly: 'monthly', yearly: 'yearly' },
     todayWord: 'today',
     tomorrowWord: 'tomorrow',
     high: 'high', medium: 'medium', low: 'low',
@@ -293,7 +293,7 @@ const TEXT = {
     taskNotes: ({ list }) => `Mga nota sa bukas na gawain:\n${list}`,
     taskNotesEmpty: 'Wala pang nota ang mga bukas na gawain.',
     thanks: 'Walang anuman. Dahan-dahan lang.',
-    recurrence: { daily: 'araw-araw', weekly: 'linggo-linggo', monthly: 'buwan-buwan' },
+    recurrence: { daily: 'araw-araw', weekly: 'linggo-linggo', monthly: 'buwan-buwan', yearly: 'taun-taon' },
     todayWord: 'ngayon',
     tomorrowWord: 'bukas',
     high: 'mataas', medium: 'katamtaman', low: 'mababa',
@@ -424,7 +424,7 @@ const TEXT = {
     taskNotes: ({ list }) => `Mga nota sa bukas nga buluhaton:\n${list}`,
     taskNotesEmpty: 'Wala pa’y nota ang bukas nga buluhaton.',
     thanks: 'Wala’y sapayan. Hinay-hinay lang.',
-    recurrence: { daily: 'adlaw-adlaw', weekly: 'semana-semana', monthly: 'bulan-bulan' },
+    recurrence: { daily: 'adlaw-adlaw', weekly: 'semana-semana', monthly: 'bulan-bulan', yearly: 'tuig-tuig' },
     todayWord: 'karon',
     tomorrowWord: 'ugma',
     high: 'taas', medium: 'tunga', low: 'ubos',
@@ -519,6 +519,14 @@ function parseAddCommand(input, today, lang) {
   } else if (/\b(every month|monthly|buwan-buwan|bulan-bulan)\b/i.test(rest)) {
     recurrence = 'monthly'
     rest = rest.replace(/\b(every month|monthly|buwan-buwan|bulan-bulan)\b/gi, ' ')
+  } else if (
+    /\b(every year|yearly|annually|taun-taon|tuig-tuig)\b/i.test(rest)
+  ) {
+    recurrence = 'yearly'
+    rest = rest.replace(
+      /\b(every year|yearly|annually|taun-taon|tuig-tuig)\b/gi,
+      ' '
+    )
   }
 
   const title = stripEdges(

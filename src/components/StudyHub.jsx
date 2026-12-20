@@ -5,6 +5,7 @@ import FocusTimer from './FocusTimer'
 export default function StudyHub({
   sessions,
   timer,
+  alarm,
   focusTasks,
   onToggleFocusTarget,
 }) {
@@ -25,6 +26,7 @@ export default function StudyHub({
         toggleTask={onToggleFocusTarget}
         sessions={sessions}
         timer={timer}
+        alarm={alarm}
       />
     </div>
   )

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { timeToMinutes } from '../lib/time'
 
 const STORAGE_KEY = 'agenda-tasks'
-const RECUR_INTERVALS = ['daily', 'weekly', 'monthly']
+const RECUR_INTERVALS = ['daily', 'weekly', 'monthly', 'yearly']
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2, none: 3 }
 
 // Format a Date as a local YYYY-MM-DD key (never use toISOString: it shifts by timezone)
@@ -46,6 +46,15 @@ export function sortTasks(a, b) {
   return String(a.createdAt ?? '').localeCompare(String(b.createdAt ?? ''))
 }
 
+// Advance one year without letting Feb 29 spill into March in common years.
+function addYear(date) {
+  const next = new Date(date)
+  const month = next.getMonth()
+  next.setFullYear(next.getFullYear() + 1)
+  if (next.getMonth() !== month) next.setDate(0)
+  return next
+}
+
 // When a recurring task is completed, schedule the next occurrence on or after today
 function nextDueDate(dueDate, interval) {
   const today = parseDateKey(todayStr())
@@ -53,6 +62,7 @@ function nextDueDate(dueDate, interval) {
   do {
     if (interval === 'daily') next.setDate(next.getDate() + 1)
     else if (interval === 'weekly') next.setDate(next.getDate() + 7)
+    else if (interval === 'yearly') next.setTime(addYear(next).getTime())
     else next.setMonth(next.getMonth() + 1)
   } while (next < today)
   return toDateKey(next)
@@ -63,6 +73,48 @@ function makeId() {
     return crypto.randomUUID()
   }
   return `task-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+// Yearly entries are birthdays and anniversaries: they come back every year
+// even if the day passed unnoticed, so the old occurrence checks itself off
+// and the next year's copy is scheduled automatically.
+function completePastYearly(list) {
+  const today = todayStr()
+  let changed = false
+  const next = []
+  for (const task of list) {
+    if (
+      task &&
+      !task.completed &&
+      !task.archived &&
+      task.recurrence === 'yearly' &&
+      task.dueDate &&
+      task.dueDate < today
+    ) {
+      changed = true
+      const now = new Date().toISOString()
+      next.push({
+        ...task,
+        completed: true,
+        completedAt: now,
+        missed: false,
+        missedAt: null,
+      })
+      next.push({
+        ...task,
+        id: makeId(),
+        completed: false,
+        completedAt: null,
+        missed: false,
+        missedAt: null,
+        createdAt: now,
+        dueDate: nextDueDate(task.dueDate, 'yearly'),
+      })
+    } else {
+      next.push(task)
+    }
+  }
+  return changed ? next : list
 }
 
 function loadTasks() {
@@ -80,7 +132,9 @@ function loadTasks() {
 }
 
 export function useTasks() {
-  const [tasks, setTasks] = useState(loadTasks)
+  const [tasks, setTasks] = useState(() =>
+    completePastYearly(loadTasks())
+  )
 
   useEffect(() => {
     try {
@@ -89,6 +143,22 @@ export function useTasks() {
       // storage might be full or disabled; the app still works in-memory
     }
   }, [tasks])
+
+  // Catch a yearly day passing while the app stays open (midnight rollover)
+  // or when the tab wakes up the next morning.
+  useEffect(() => {
+    function sweep() {
+      setTasks((prev) => completePastYearly(prev))
+    }
+    const interval = window.setInterval(sweep, 60 * 1000)
+    window.addEventListener('focus', sweep)
+    document.addEventListener('visibilitychange', sweep)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', sweep)
+      document.removeEventListener('visibilitychange', sweep)
+    }
+  }, [])
 
   const addTask = useCallback((task) => {
     setTasks((prev) => [

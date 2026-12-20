@@ -87,19 +87,13 @@ function playCustom() {
   return true
 }
 
-export function playTone(kind = 'chime') {
-  if (kind === 'custom') return playCustom()
-  const ctx = primeAudio()
-  if (!ctx) return false
-  const notes = NOTES[kind] ?? NOTES.chime
-  const phrase = notes.reduce((end, note) => Math.max(end, note.at + note.length), 0)
-
-  const master = ctx.createGain()
-  master.gain.value = 0.16
-  master.connect(ctx.destination)
-
+function schedulePhrase(ctx, master, notes, rounds) {
+  const phrase = notes.reduce(
+    (end, note) => Math.max(end, note.at + note.length),
+    0
+  )
   // Play the phrase twice with a breath between, like a gentle alarm.
-  for (let round = 0; round < 2; round += 1) {
+  for (let round = 0; round < rounds; round += 1) {
     const offset = round * (phrase + 0.55)
     notes.forEach((note) => {
       const osc = ctx.createOscillator()
@@ -117,6 +111,80 @@ export function playTone(kind = 'chime') {
       osc.stop(startAt + note.length + 0.05)
     })
   }
+}
+
+export function playTone(kind = 'chime') {
+  if (kind === 'custom') return playCustom()
+  const ctx = primeAudio()
+  if (!ctx) return false
+  const master = ctx.createGain()
+  master.gain.value = 0.16
+  master.connect(ctx.destination)
+  schedulePhrase(ctx, master, NOTES[kind] ?? NOTES.chime, 2)
+  return true
+}
+
+// An alarm clock keeps ringing until it is stopped or snoozed. Everything
+// scheduled for the loop hangs off one gain node (or one audio element), so
+// stopping can silence it at once instead of waiting for the phrase to end.
+let alarmLoop = null
+
+export function stopAlarm() {
+  if (!alarmLoop) return
+  const loop = alarmLoop
+  alarmLoop = null
+  loop.stopped = true
+  if (loop.timer) clearTimeout(loop.timer)
+  if (loop.master) {
+    try {
+      loop.master.gain.cancelScheduledValues(0)
+      loop.master.gain.setValueAtTime(0, 0)
+      loop.master.disconnect()
+    } catch {
+      // context may already be closed
+    }
+  }
+  if (loop.audio) {
+    try {
+      loop.audio.pause()
+      loop.audio.currentTime = 0
+    } catch {
+      // ignore audio reset errors
+    }
+  }
+}
+
+export function startAlarm(kind = 'chime') {
+  stopAlarm()
+  if (kind === 'custom') {
+    const src = loadCustomSound()
+    if (!src) return false
+    const audio = new Audio(src)
+    audio.loop = true
+    audio.volume = 0.9
+    alarmLoop = { kind, timer: null, master: null, audio, stopped: false }
+    audio.play().catch(() => {})
+    return true
+  }
+  const ctx = primeAudio()
+  if (!ctx) return false
+  const notes = NOTES[kind] ?? NOTES.chime
+  const phrase = notes.reduce(
+    (end, note) => Math.max(end, note.at + note.length),
+    0
+  )
+  const cycleMs = Math.max(2500, (phrase * 2 + 0.55 + 0.8) * 1000)
+  const master = ctx.createGain()
+  master.gain.value = 0.16
+  master.connect(ctx.destination)
+  const loop = { kind, timer: null, master, audio: null, stopped: false }
+  alarmLoop = loop
+  function cycle() {
+    if (loop.stopped) return
+    schedulePhrase(ctx, master, notes, 2)
+    loop.timer = setTimeout(cycle, cycleMs)
+  }
+  cycle()
   return true
 }
 

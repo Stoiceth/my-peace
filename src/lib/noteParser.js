@@ -30,6 +30,10 @@ const RECURRENCES = [
     value: 'monthly',
     pattern: /\b(every month|monthly|buwan-buwan|bulan-bulan)\b/i,
   },
+  {
+    value: 'yearly',
+    pattern: /\b(every year|yearly|annually|taun-taon|tuig-tuig)\b/i,
+  },
 ]
 
 const BULLET = /^\s*(?:[-*•+–]|\d{1,3}[.)]|\[[ xX]\])\s*/
