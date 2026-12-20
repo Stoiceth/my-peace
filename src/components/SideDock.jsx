@@ -99,6 +99,8 @@ function AdminIcon() {
 
 const NAV = [
   { id: 'home', label: 'Home', icon: HomeIcon },
+  // Study Hub is its own page with its own dock, but it starts from here.
+  { id: 'study', label: 'Study Hub', icon: StudyIcon },
   { id: 'agenda', label: 'Agenda', icon: GridIcon },
   // Notes and Motivation share one dock entry; the section itself switches
   // between the two boards with a glass toolbar.
@@ -112,55 +114,12 @@ const NAV = [
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
 
-// Study Hub is its own universe with its own dock, so the main dock keeps a
-// single entry for it, tucked under Home on the vertical layout.
-const STUDY_ENTRY = { id: 'study', label: 'Study Hub', icon: StudyIcon }
-const HOME_ENTRY = NAV[0]
-
 const STUDY_TABS = [
   { id: 'plan', label: 'Plan', icon: PlanIcon },
   { id: 'focus', label: 'Focus', icon: FocusIcon },
   { id: 'cards', label: 'Cards', icon: CardsIcon },
   { id: 'notes', label: 'Notes', icon: StudyNotesIcon },
 ]
-
-// Home and Study Hub travel as a horizontal pair. The active universe sits
-// first, so the two exchange places on every switch between dimensions. On
-// the vertical dock the second one floats beside the pill in its own glass
-// capsule, revealed on hover; the dock itself never changes width.
-function HomeStudyPair({ view, onNavigate, compact = false }) {
-  const entries =
-    view === 'study'
-      ? [STUDY_ENTRY, HOME_ENTRY]
-      : [HOME_ENTRY, STUDY_ENTRY]
-  const [primary, secondary] = entries
-  const PrimaryIcon = primary.icon
-  const SecondaryIcon = secondary.icon
-  return (
-    <div className="group/pair relative flex items-center">
-      <DockButton
-        label={primary.label}
-        onClick={() => onNavigate(primary.id)}
-        active
-        compact={compact}
-      >
-        <PrimaryIcon />
-      </DockButton>
-      <div className="max-w-12 overflow-hidden opacity-100 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none xl:pointer-events-none xl:absolute xl:left-full xl:top-1/2 xl:ml-2 xl:max-w-none xl:-translate-x-2 xl:-translate-y-1/2 xl:scale-75 xl:overflow-visible xl:opacity-0 xl:group-hover/pair:pointer-events-auto xl:group-hover/pair:translate-x-0 xl:group-hover/pair:scale-100 xl:group-hover/pair:opacity-100 xl:group-focus-within/pair:pointer-events-auto xl:group-focus-within/pair:translate-x-0 xl:group-focus-within/pair:scale-100 xl:group-focus-within/pair:opacity-100">
-        <div className="study-satellite flex pl-1">
-          <DockButton
-            label={secondary.label}
-            onClick={() => onNavigate(secondary.id)}
-            delay={120}
-            compact={compact}
-          >
-            <SecondaryIcon />
-          </DockButton>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 const DOCK_POSITION =
   'fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2'
@@ -209,12 +168,19 @@ export default function SideDock({
 }) {
   const botName = useBotName()
 
-  // Study Hub is a separate universe: same dock language, its own entries.
+  // Study Hub is a separate universe: same dock language, its own entries and
+  // an always-visible way back to the main app.
   if (view === 'study') {
     return (
       <nav aria-label="Study Hub navigation" className={DOCK_POSITION}>
         <div className={DOCK_SHELL}>
-          <HomeStudyPair view={view} onNavigate={onNavigate} />
+          <DockButton
+            label="Leave Study Hub and return to My Peace"
+            onClick={() => onNavigate('home')}
+            delay={80}
+          >
+            <HomeIcon />
+          </DockButton>
           {STUDY_TABS.map(({ id, label, icon: Icon }, index) => (
             <DockButton
               key={id}
@@ -240,40 +206,28 @@ export default function SideDock({
     )
   }
 
-  const buttonCount = NAV.length + 1 + (showAdmin ? 1 : 0)
+  const buttonCount = NAV.length + (showAdmin ? 1 : 0)
   return (
     <nav aria-label="Main navigation" className={DOCK_POSITION}>
       <div className={DOCK_SHELL}>
-        {NAV.map(({ id, label, icon: Icon, views }, index) => {
-          if (id === 'home') {
-            return (
-              <HomeStudyPair
-                key="home-study"
-                view={view}
-                onNavigate={onNavigate}
-                compact={showAdmin}
-              />
-            )
-          }
-          return (
-            <DockButton
-              key={id}
-              label={label}
-              onClick={() => onNavigate(id)}
-              active={views ? views.includes(view) : view === id}
-              delay={80 + index * 55}
-              compact={showAdmin}
-            >
-              <Icon />
-            </DockButton>
-          )
-        })}
+        {NAV.map(({ id, label, icon: Icon, views }, index) => (
+          <DockButton
+            key={id}
+            label={label}
+            onClick={() => onNavigate(id)}
+            active={views ? views.includes(view) : view === id}
+            delay={80 + index * 55}
+            compact={showAdmin}
+          >
+            <Icon />
+          </DockButton>
+        ))}
         {showAdmin && (
           <DockButton
             label="Admin"
             onClick={() => onNavigate('admin')}
             active={view === 'admin'}
-            delay={80 + (NAV.length + 1) * 55}
+            delay={80 + NAV.length * 55}
             compact
           >
             <AdminIcon />
