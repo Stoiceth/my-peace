@@ -10,7 +10,6 @@ import { useNotes } from './hooks/useNotes'
 import { useGallery } from './hooks/useGallery'
 import { useFocusSessions } from './hooks/useFocusSessions'
 import { useStudyHub } from './hooks/useStudyHub'
-import { STUDY_TAB_IDS } from './lib/study'
 import { useQuotes } from './hooks/useQuotes'
 import { useTrash } from './hooks/useTrash'
 import { useProfile } from './hooks/useProfile'
@@ -243,12 +242,6 @@ export default function App() {
   const [journalTab, setJournalTab] = useState(() =>
     viewFromHash() === 'motivation' ? 'motivation' : 'notes'
   )
-  // Remembers the last Study Hub tab; legacy #focus opens Focus directly.
-  const [studyTab, setStudyTab] = useState(() =>
-    typeof window !== 'undefined' && window.location.hash === '#focus'
-      ? 'focus'
-      : 'plan'
-  )
   const [year, setYear] = useState(now.getFullYear())
   const [month, setMonth] = useState(now.getMonth())
   const [selectedDate, setSelectedDate] = useState(null)
@@ -416,10 +409,7 @@ export default function App() {
       const hash = window.location.hash.replace('#', '')
       const next = viewFromHash()
       setView(next)
-      if (hash === 'focus') {
-        setStudyTab('focus')
-        hashWithoutLegacyFocus()
-      }
+      if (hash === 'focus') hashWithoutLegacyFocus()
       if (next === 'notes' || next === 'motivation') setJournalTab(next)
     }
     window.addEventListener('hashchange', onHashChange)
@@ -451,26 +441,15 @@ export default function App() {
   function navigate(next) {
     // The dock's Notes & Motivation entry reopens whichever board was last
     // open; the in-section switch calls navigate('notes' | 'motivation')
-    // directly. The old #focus route opens Study Hub's Focus tab.
-    const opensFocus = next === 'focus'
-    const target = opensFocus
-      ? 'study'
-      : next === 'journal'
-        ? journalTab
-        : next
-    if (opensFocus) setStudyTab('focus')
+    // directly. The old #focus route opens Study Hub.
+    const target =
+      next === 'focus' ? 'study' : next === 'journal' ? journalTab : next
     if (target === 'notes' || target === 'motivation') setJournalTab(target)
     setView(target)
     if (typeof window !== 'undefined') {
       window.location.hash = target === 'home' ? '' : target
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
-  }
-
-  function selectStudyTab(next) {
-    if (!STUDY_TAB_IDS.includes(next)) return
-    setStudyTab(next)
-    hashWithoutLegacyFocus()
   }
 
   function toggleFocusTarget(id) {
@@ -940,7 +919,6 @@ export default function App() {
 
         {view === 'study' && (
           <StudyHub
-            tab={studyTab}
             sessions={sessions}
             timer={focusTimer}
             focusTasks={focusTargets}
@@ -1006,8 +984,6 @@ export default function App() {
           onAssistant={() => setAssistantOpen((prev) => !prev)}
           assistantOpen={assistantOpen}
           showAdmin={admin.isAdmin}
-          studyTab={studyTab}
-          onStudyTab={selectStudyTab}
         />
       )}
 

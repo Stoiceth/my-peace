@@ -1,13 +1,7 @@
 import PixelHead from './PixelHead'
 import { useBotName } from '../lib/profileContext'
 import { JournalIcon } from './JournalIcons'
-import {
-  CardsIcon,
-  FocusIcon,
-  PlanIcon,
-  StudyIcon,
-  StudyNotesIcon,
-} from './StudyHubIcons'
+import { FocusIcon, StudyIcon } from './StudyHubIcons'
 
 function HomeIcon() {
   return (
@@ -114,13 +108,6 @@ const NAV = [
   { id: 'profile', label: 'Your profile', icon: PersonIcon },
 ]
 
-const STUDY_TABS = [
-  { id: 'plan', label: 'Plan', icon: PlanIcon },
-  { id: 'focus', label: 'Focus', icon: FocusIcon },
-  { id: 'cards', label: 'Cards', icon: CardsIcon },
-  { id: 'notes', label: 'Notes', icon: StudyNotesIcon },
-]
-
 const DOCK_POSITION =
   'fixed bottom-3 left-1/2 z-40 -translate-x-1/2 xl:bottom-auto xl:left-4 xl:top-1/2 xl:-translate-x-0 xl:-translate-y-1/2'
 const DOCK_SHELL =
@@ -163,13 +150,12 @@ export default function SideDock({
   onAssistant,
   assistantOpen,
   showAdmin = false,
-  studyTab = 'plan',
-  onStudyTab,
 }) {
   const botName = useBotName()
 
   // Study Hub is a separate universe: same dock language, its own entries and
-  // an always-visible way back to the main app.
+  // an always-visible way back to the main app. The timer is its only space
+  // for now.
   if (view === 'study') {
     return (
       <nav aria-label="Study Hub navigation" className={DOCK_POSITION}>
@@ -181,23 +167,20 @@ export default function SideDock({
           >
             <HomeIcon />
           </DockButton>
-          {STUDY_TABS.map(({ id, label, icon: Icon }, index) => (
-            <DockButton
-              key={id}
-              label={label}
-              onClick={() => onStudyTab?.(id)}
-              active={studyTab === id}
-              delay={135 + index * 55}
-            >
-              <Icon />
-            </DockButton>
-          ))}
+          <DockButton
+            label="Focus"
+            onClick={() => onNavigate('study')}
+            active
+            delay={135}
+          >
+            <FocusIcon />
+          </DockButton>
           <DockDivider />
           <DockButton
             label={`Chat with ${botName}`}
             onClick={onAssistant}
             active={assistantOpen}
-            delay={135 + STUDY_TABS.length * 55}
+            delay={190}
           >
             <PixelHead size={24} />
           </DockButton>
