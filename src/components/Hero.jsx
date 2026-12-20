@@ -140,7 +140,7 @@ export default function Hero({
         <div className="mt-6 flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => onNavigate('focus')}
+            onClick={() => onNavigate('study')}
             className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-wine-500 to-wine-700 px-5 py-2.5 text-sm font-semibold text-cream-50 shadow-[0_16px_34px_-18px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] transition-transform hover:-translate-y-0.5"
           >
             Start focus
@@ -264,34 +264,38 @@ export default function Hero({
           </ul>
         </section>
 
-        <section className="glass fx-stagger flex flex-col justify-between rounded-[1.75rem] p-5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-wine-600">
-                Focus
-              </p>
-              <h2 className="mt-1 font-serif text-2xl font-semibold leading-tight text-wine-900">
-                {todayMinutes > 0 ? `${todayMinutes} minutes` : 'No focus yet'}
-              </h2>
-              <p className="mt-1 text-xs text-wine-700">
-                {todayMinutes > 0 ? 'focused today' : 'nothing yet today'}
-              </p>
+        <section className="glass fx-stagger flex rounded-[1.75rem] p-5">
+          <a
+            href="#study"
+            onClick={(event) => {
+              event.preventDefault()
+              onNavigate('study')
+            }}
+            aria-label="Open Study Hub"
+            className="group flex w-full flex-col justify-between rounded-[1.25rem] text-left no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-50"
+          >
+            <div className="flex w-full items-start justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-wine-600">
+                  Focus
+                </p>
+                <h2 className="mt-1 font-serif text-2xl font-semibold leading-tight text-wine-900">
+                  {todayMinutes > 0 ? `${todayMinutes} minutes` : 'No focus yet'}
+                </h2>
+                <p className="mt-1 text-xs text-wine-700">
+                  {todayMinutes > 0 ? 'focused today' : 'nothing yet today'}
+                </p>
+              </div>
+              <Hourglass
+                progress={0.68}
+                className="h-24 w-16 flex-shrink-0 opacity-90"
+              />
             </div>
-            <Hourglass
-              progress={0.68}
-              className="h-24 w-16 flex-shrink-0 opacity-90"
-            />
-          </div>
 
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => onNavigate('focus')}
-              className="w-full rounded-full border border-wine-600/25 bg-wine-600/10 py-2 text-xs font-semibold text-wine-800 transition-colors hover:bg-wine-600/20"
-            >
+            <span className="mt-4 block w-full rounded-full border border-wine-600/25 bg-wine-600/10 py-2 text-center text-xs font-semibold text-wine-800 transition-colors group-hover:bg-wine-600/20">
               Focus now
-            </button>
-          </div>
+            </span>
+          </a>
         </section>
 
         <section className="glass fx-stagger rounded-[1.75rem] p-5">

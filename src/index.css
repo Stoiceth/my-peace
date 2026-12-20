@@ -394,13 +394,6 @@
     animation: dock-item 460ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
   }
 
-  /* The hanging pocket watch sways gently from its chain anchor at the top
-     right. The chain is drawn curving left from that point. */
-  .pocket-watch-sway {
-    transform-origin: 94% 0%;
-    animation: watch-sway 8.5s ease-in-out infinite alternate;
-  }
-
   /* First-open curtain */
   .boot-screen {
     position: fixed;
@@ -769,15 +762,6 @@
   }
 }
 
-@keyframes watch-sway {
-  0% {
-    transform: rotate(-1.2deg);
-  }
-  100% {
-    transform: rotate(1.2deg);
-  }
-}
-
 @keyframes fx-rise {
   from {
     opacity: 0;
@@ -842,7 +826,6 @@
   .animate-dock-item,
   .animate-fade-in,
   .animate-ping,
-  .pocket-watch-sway,
   .daily-note-backdrop,
   .daily-note-drop,
   .daily-note-tape,
