@@ -81,7 +81,7 @@ export default function AlarmRinging({ alarm }) {
               <button
                 ref={stopRef}
                 type="button"
-                onClick={stopRinging}
+                onClick={() => stopRinging()}
                 className="btn-wine px-4 py-2 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 focus-visible:ring-offset-2"
               >
                 Stop alarm
@@ -89,7 +89,7 @@ export default function AlarmRinging({ alarm }) {
               {alarm.snoozeEnabled !== false && (
                 <button
                   type="button"
-                  onClick={snoozeAlarm}
+                  onClick={() => snoozeAlarm()}
                   className="rounded-full border border-white/70 bg-white/50 px-4 py-2 text-sm font-medium text-wine-800 transition-colors hover:bg-white/75"
                 >
                   Snooze 5 min

@@ -8,8 +8,8 @@ function polar(cx, cy, radius, degrees) {
 }
 
 // A vintage brass pocket watch on a linked chain. It keeps live time with
-// hour, minute and second hands, and scales all its detail from one factor so
-// the compact masthead and the big hanging watch stay identical in style.
+// hour, minute and second hands, and scales all its detail from one factor.
+// The alarm page hangs it big as the hero clock.
 export default function PocketWatch({
   now = new Date(),
   compact = false,

@@ -3,11 +3,12 @@ import { loadSoundPrefs, startAlarm, stopAlarm } from '../lib/sound'
 
 // A clock alarm that lives outside the Focus page, like the focus timer, so
 // it still rings if the person wanders into another section while waiting.
-// It is stored per device with an absolute nextRing timestamp.
+// Each alarm is stored per device with an absolute nextRing timestamp.
 const STORAGE_KEY = 'agenda-focus-alarm'
 const DEFAULT_TIME = '07:00'
 const SNOOZE_MS = 5 * 60 * 1000
 const RING_GRACE_MS = 90 * 1000
+const MAX_ALARMS = 12
 
 export function isValidAlarmTime(value) {
   return (
@@ -44,94 +45,126 @@ export function formatAlarmTime(time) {
   })
 }
 
-function emptyAlarm(time = DEFAULT_TIME, snoozeEnabled = true) {
-  return {
-    enabled: false,
-    time,
-    nextAt: null,
-    snoozed: false,
-    ringing: false,
-    snoozeEnabled,
-  }
+function makeAlarmId() {
+  return `alarm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
-function loadAlarm() {
+// Rebuild one stored alarm. Alarms that came due while the app was closed
+// move quietly to their next occurrence; ones due right around a reload ring.
+function restoreAlarm(entry, now) {
+  if (!entry || typeof entry !== 'object') return null
+  const time = isValidAlarmTime(entry.time) ? entry.time : DEFAULT_TIME
+  const id =
+    typeof entry.id === 'string' && entry.id ? entry.id : makeAlarmId()
+
+  if (entry.enabled !== true) {
+    return { id, time, enabled: false, nextAt: null, snoozed: false, ringing: false }
+  }
+
+  let nextAt = Number.isFinite(entry.nextAt)
+    ? entry.nextAt
+    : nextAlarmAt(time, now)
+  let snoozed = Boolean(entry.snoozed)
+  let ringing = false
+
+  if (nextAt <= now) {
+    if (now - nextAt <= RING_GRACE_MS) {
+      ringing = true
+    } else {
+      nextAt = nextAlarmAt(time, now)
+      snoozed = false
+    }
+  }
+
+  return { id, time, enabled: true, nextAt, snoozed, ringing }
+}
+
+function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return emptyAlarm()
+    if (!raw) return { alarms: [], snoozeEnabled: true }
     const parsed = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return emptyAlarm()
+      return { alarms: [], snoozeEnabled: true }
     }
-    const time = isValidAlarmTime(parsed.time) ? parsed.time : DEFAULT_TIME
-    const snoozeEnabled = parsed.snoozeEnabled !== false
-    if (!parsed.enabled) return emptyAlarm(time, snoozeEnabled)
 
     const now = Date.now()
-    let nextAt = Number.isFinite(parsed.nextAt)
-      ? parsed.nextAt
-      : nextAlarmAt(time, now)
-    let snoozed = Boolean(parsed.snoozed)
-    let ringing = false
+    const snoozeEnabled = parsed.snoozeEnabled !== false
+    // Version 1 stored a single alarm; keep it as the first row. Older
+    // disabled records came with a default time, so keep that row too.
+    const rawList = Array.isArray(parsed.alarms)
+      ? parsed.alarms
+      : typeof parsed.time === 'string' || typeof parsed.enabled === 'boolean'
+        ? [parsed]
+        : []
 
-    if (nextAt <= now) {
-      // A moment late (e.g. a reload at the alarm minute) still rings; an
-      // alarm that passed while the app was closed moves to its next time.
-      if (now - nextAt <= RING_GRACE_MS) {
-        ringing = true
-      } else {
-        nextAt = nextAlarmAt(time, now)
-        snoozed = false
-      }
+    const seen = new Set()
+    const alarms = []
+    for (const entry of rawList.slice(0, MAX_ALARMS)) {
+      const restored = restoreAlarm(entry, now)
+      if (!restored) continue
+      if (seen.has(restored.id)) restored.id = makeAlarmId()
+      seen.add(restored.id)
+      alarms.push(restored)
     }
-
-    return { enabled: true, time, nextAt, snoozed, ringing, snoozeEnabled }
+    return { alarms, snoozeEnabled }
   } catch {
-    return emptyAlarm()
+    return { alarms: [], snoozeEnabled: true }
   }
 }
 
 export function useAlarmClock() {
-  const [alarm, setAlarm] = useState(loadAlarm)
+  const [state, setState] = useState(loadState)
+  const { alarms, snoozeEnabled } = state
 
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
-          enabled: alarm.enabled,
-          time: alarm.time,
-          nextAt: alarm.nextAt,
-          snoozed: alarm.snoozed,
-          snoozeEnabled: alarm.snoozeEnabled,
+          version: 2,
+          snoozeEnabled,
+          alarms: alarms.map(({ id, time, enabled, nextAt, snoozed }) => ({
+            id,
+            time,
+            enabled,
+            nextAt,
+            snoozed,
+          })),
         })
       )
     } catch {
       // keep working in memory if storage is unavailable
     }
-  }, [
-    alarm.enabled,
-    alarm.time,
-    alarm.nextAt,
-    alarm.snoozed,
-    alarm.snoozeEnabled,
-  ])
+  }, [alarms, snoozeEnabled])
+
+  const hasPending = alarms.some(
+    (alarm) =>
+      alarm.enabled &&
+      !alarm.ringing &&
+      Number.isFinite(alarm.nextAt)
+  )
 
   useEffect(() => {
-    if (!alarm.enabled || alarm.ringing || !alarm.nextAt) return undefined
+    if (!hasPending) return undefined
 
     function check() {
       const now = Date.now()
-      setAlarm((prev) => {
-        if (
-          !prev.enabled ||
-          prev.ringing ||
-          !prev.nextAt ||
-          now < prev.nextAt
-        ) {
-          return prev
-        }
-        return { ...prev, ringing: true }
+      setState((prev) => {
+        let changed = false
+        const nextAlarms = prev.alarms.map((alarm) => {
+          if (
+            !alarm.enabled ||
+            alarm.ringing ||
+            !Number.isFinite(alarm.nextAt) ||
+            now < alarm.nextAt
+          ) {
+            return alarm
+          }
+          changed = true
+          return { ...alarm, ringing: true }
+        })
+        return changed ? { ...prev, alarms: nextAlarms } : prev
       })
     }
 
@@ -144,82 +177,167 @@ export function useAlarmClock() {
       window.removeEventListener('focus', check)
       document.removeEventListener('visibilitychange', check)
     }
-  }, [alarm.enabled, alarm.ringing, alarm.nextAt])
+  }, [hasPending])
+
+  const anyRinging = alarms.some((alarm) => alarm.ringing)
 
   useEffect(() => {
-    if (!alarm.ringing) return undefined
+    if (!anyRinging) return undefined
     const prefs = loadSoundPrefs()
     if (prefs.enabled) startAlarm(prefs.tone)
     return () => stopAlarm()
-  }, [alarm.ringing])
+  }, [anyRinging])
 
-  const setAlarmTime = useCallback((time) => {
-    if (!isValidAlarmTime(time)) return false
-    stopAlarm()
-    setAlarm((prev) => ({
-      enabled: true,
-      time,
-      nextAt: nextAlarmAt(time),
-      snoozed: false,
-      ringing: false,
-      snoozeEnabled: prev.snoozeEnabled !== false,
-    }))
-    return true
-  }, [])
-
-  const turnOffAlarm = useCallback(() => {
-    stopAlarm()
-    setAlarm((prev) => ({
-      ...emptyAlarm(prev.time, prev.snoozeEnabled !== false),
-    }))
-  }, [])
-
-  const stopRinging = useCallback(() => {
-    stopAlarm()
-    setAlarm((prev) => {
-      if (!prev.enabled || !isValidAlarmTime(prev.time)) {
-        return { ...prev, ringing: false }
-      }
-      return {
-        ...prev,
-        ringing: false,
-        snoozed: false,
-        nextAt: nextAlarmAt(prev.time),
-      }
-    })
-  }, [])
-
-  const snoozeAlarm = useCallback(() => {
-    stopAlarm()
-    setAlarm((prev) => {
-      if (!prev.enabled) return { ...prev, ringing: false }
-      if (prev.snoozeEnabled === false) {
+  const addAlarm = useCallback((time) => {
+    if (!isValidAlarmTime(time)) return null
+    const id = makeAlarmId()
+    setState((prev) => {
+      const now = Date.now()
+      const existing = prev.alarms.find((alarm) => alarm.time === time)
+      if (existing) {
         return {
           ...prev,
-          ringing: false,
-          snoozed: false,
-          nextAt: isValidAlarmTime(prev.time)
-            ? nextAlarmAt(prev.time)
-            : prev.nextAt,
+          alarms: prev.alarms.map((alarm) =>
+            alarm.id === existing.id
+              ? {
+                  ...alarm,
+                  enabled: true,
+                  nextAt: nextAlarmAt(time, now),
+                  snoozed: false,
+                  ringing: false,
+                }
+              : alarm
+          ),
         }
       }
+      if (prev.alarms.length >= MAX_ALARMS) return prev
       return {
         ...prev,
-        ringing: false,
-        snoozed: true,
-        nextAt: Date.now() + SNOOZE_MS,
+        alarms: [
+          ...prev.alarms,
+          {
+            id,
+            time,
+            enabled: true,
+            nextAt: nextAlarmAt(time, now),
+            snoozed: false,
+            ringing: false,
+          },
+        ],
+      }
+    })
+    return id
+  }, [])
+
+  const removeAlarm = useCallback((id) => {
+    setState((prev) => ({
+      ...prev,
+      alarms: prev.alarms.filter((alarm) => alarm.id !== id),
+    }))
+  }, [])
+
+  const toggleAlarm = useCallback((id) => {
+    setState((prev) => ({
+      ...prev,
+      alarms: prev.alarms.map((alarm) => {
+        if (alarm.id !== id) return alarm
+        if (alarm.enabled) {
+          return {
+            ...alarm,
+            enabled: false,
+            nextAt: null,
+            snoozed: false,
+            ringing: false,
+          }
+        }
+        return {
+          ...alarm,
+          enabled: true,
+          nextAt: nextAlarmAt(alarm.time),
+          snoozed: false,
+          ringing: false,
+        }
+      }),
+    }))
+  }, [])
+
+  const stopRinging = useCallback((id) => {
+    setState((prev) => {
+      const targetId =
+        typeof id === 'string'
+          ? id
+          : prev.alarms.find((alarm) => alarm.ringing)?.id
+      if (!targetId) return prev
+      return {
+        ...prev,
+        alarms: prev.alarms.map((alarm) =>
+          alarm.id === targetId
+            ? {
+                ...alarm,
+                ringing: false,
+                snoozed: false,
+                nextAt: nextAlarmAt(alarm.time),
+              }
+            : alarm
+        ),
       }
     })
   }, [])
 
+  const snoozeAlarm = useCallback(
+    (id) => {
+      setState((prev) => {
+        const targetId =
+          typeof id === 'string'
+            ? id
+            : prev.alarms.find((alarm) => alarm.ringing)?.id
+        if (!targetId) return prev
+        return {
+          ...prev,
+          alarms: prev.alarms.map((alarm) => {
+            if (alarm.id !== targetId) return alarm
+            if (!alarm.enabled) return { ...alarm, ringing: false }
+            if (!prev.snoozeEnabled) {
+              return {
+                ...alarm,
+                ringing: false,
+                snoozed: false,
+                nextAt: nextAlarmAt(alarm.time),
+              }
+            }
+            return {
+              ...alarm,
+              ringing: false,
+              snoozed: true,
+              nextAt: Date.now() + SNOOZE_MS,
+            }
+          }),
+        }
+      })
+    },
+    []
+  )
+
   const setSnoozeEnabled = useCallback((value) => {
-    setAlarm((prev) => ({ ...prev, snoozeEnabled: Boolean(value) }))
+    setState((prev) => ({ ...prev, snoozeEnabled: Boolean(value) }))
   }, [])
 
+  const ringingAlarm = alarms.find((alarm) => alarm.ringing) ?? null
+  const nextAlarm =
+    alarms
+      .filter((alarm) => alarm.enabled && Number.isFinite(alarm.nextAt))
+      .sort((a, b) => a.nextAt - b.nextAt)[0] ?? null
+
   return {
-    ...alarm,
-    setAlarmTime,
-    turnOffAlarm,
+    alarms,
+    enabled: alarms.some((alarm) => alarm.enabled),
+    ringing: Boolean(ringingAlarm),
+    ringingAlarm,
+    nextAlarm,
+    snoozeEnabled,
+    addAlarm,
+    removeAlarm,
+    toggleAlarm,
     stopRinging,
     snoozeAlarm,
     setSnoozeEnabled,
