@@ -24,6 +24,7 @@ import AiAssistant from './components/AiAssistant'
 import FloatingStoiz from './components/FloatingStoiz'
 import TopBar from './components/TopBar'
 import BootScreen from './components/BootScreen'
+import DimensionCard from './components/DimensionCard'
 import Hero from './components/Hero'
 import NotesBoard from './components/NotesBoard'
 import Journal from './components/Journal'
@@ -1044,15 +1045,11 @@ export default function App() {
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
       {!booting && crossing && (
-        <BootScreen
+        <DimensionCard
           key={view}
-          quick
-          minMs={420}
-          exitMs={300}
           subtitle={
             view === 'study' ? 'crossing into Study Hub' : 'returning to My Peace'
           }
-          hint=""
           onDone={() => setCrossing(false)}
         />
       )}

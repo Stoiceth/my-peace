@@ -4,14 +4,7 @@ import PixelHead from './PixelHead'
 const MIN_MS = 1500
 const EXIT_MS = 700
 
-export default function BootScreen({
-  onDone,
-  minMs = MIN_MS,
-  exitMs = EXIT_MS,
-  subtitle = 'settling into stillness',
-  hint = 'tap to skip',
-  quick = false,
-}) {
+export default function BootScreen({ onDone }) {
   const [leaving, setLeaving] = useState(false)
   const doneRef = useRef(onDone)
   const leaveRef = useRef(null)
@@ -23,8 +16,8 @@ export default function BootScreen({
     const reduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const min = reduced ? 400 : minMs
-    const exit = reduced ? 200 : exitMs
+    const min = reduced ? 400 : MIN_MS
+    const exit = reduced ? 200 : EXIT_MS
     const start =
       typeof performance !== 'undefined' ? performance.now() : Date.now()
     let holdTimer
@@ -76,9 +69,7 @@ export default function BootScreen({
 
   return (
     <div
-      className={`boot-screen ${quick ? 'boot-quick' : ''} ${
-        leaving ? 'boot-leaving' : ''
-      }`}
+      className={`boot-screen ${leaving ? 'boot-leaving' : ''}`}
       role="status"
       aria-live="polite"
       aria-label="Opening My Peace"
@@ -109,7 +100,7 @@ export default function BootScreen({
           MY PEACE
         </p>
         <p className="boot-sub mt-4 text-[10px] font-semibold uppercase tracking-[0.34em] text-cream-200/60">
-          {subtitle}
+          settling into stillness
         </p>
 
         <div className="boot-track mt-7 h-[3px] w-44 overflow-hidden rounded-full bg-cream-100/10">
@@ -117,11 +108,9 @@ export default function BootScreen({
         </div>
       </div>
 
-      {hint && (
-        <p className="boot-hint absolute bottom-7 text-[9px] font-semibold uppercase tracking-[0.3em] text-cream-200/35">
-          {hint}
-        </p>
-      )}
+      <p className="boot-hint absolute bottom-7 text-[9px] font-semibold uppercase tracking-[0.3em] text-cream-200/35">
+        tap to skip
+      </p>
     </div>
   )
 }
