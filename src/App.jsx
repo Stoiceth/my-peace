@@ -36,10 +36,14 @@ import StudyHub from './components/StudyHub'
 import Admin from './components/Admin'
 import DailyNote from './components/DailyNote'
 import AlarmRinging from './components/AlarmRinging'
+import ReminderBell from './components/ReminderBell'
+import ReminderPanel from './components/ReminderPanel'
+import ReminderToast from './components/ReminderToast'
 import useCloudSync from './hooks/useCloudSync'
 import useAdmin from './hooks/useAdmin'
 import { useFocusTimer } from './hooks/useFocusTimer'
 import { useAlarmClock } from './hooks/useAlarmClock'
+import { useTaskReminders } from './hooks/useTaskReminders'
 import { ProfileContext } from './lib/profileContext'
 import { applyAccent } from './lib/accent'
 
@@ -273,6 +277,7 @@ export default function App() {
   const [daily, setDaily] = useState(readDailyState)
   const [dailyNote, setDailyNote] = useState(null)
   const [keepOpen, setKeepOpen] = useState(false)
+  const [remindersOpen, setRemindersOpen] = useState(false)
   const [stoizHidden, setStoizHidden] = useState(() => {
     try {
       return localStorage.getItem('agenda-stoiz-hidden') === '1'
@@ -350,6 +355,7 @@ export default function App() {
 
   const focusTimer = useFocusTimer({ addSession, tasks: focusTargets })
   const alarm = useAlarmClock()
+  const reminders = useTaskReminders({ tasks })
   const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
   const trash = useTrash()
   const {
@@ -433,6 +439,27 @@ export default function App() {
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  // Clicking a system notification asks the service worker to focus this
+  // window and post a message; bring the agenda forward when that arrives.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+      return undefined
+    }
+    function onMessage(event) {
+      if (event.data?.type !== 'OPEN_AGENDA') return
+      setDayView(null)
+      setRemindersOpen(false)
+      setView('agenda')
+      if (window.location.hash !== '#agenda') {
+        window.location.hash = 'agenda'
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () =>
+      navigator.serviceWorker.removeEventListener('message', onMessage)
   }, [])
 
   // The admin page is only for accounts the database confirms as admins.
@@ -660,6 +687,11 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <ReminderBell
+              enabled={reminders.enabled}
+              open={remindersOpen}
+              onClick={() => setRemindersOpen(true)}
+            />
             <button
               type="button"
               onClick={() => {
@@ -1066,6 +1098,21 @@ export default function App() {
 
       {booting && <BootScreen onDone={() => setBooting(false)} />}
       <DailyNote quote={dailyNote} onContinue={finishDailyNote} />
+      <ReminderPanel
+        open={remindersOpen}
+        onClose={() => setRemindersOpen(false)}
+        reminders={reminders}
+      />
+      <ReminderToast
+        reminder={reminders.reminder}
+        onDismiss={reminders.dismissReminder}
+        onOpenAgenda={() => {
+          reminders.dismissReminder()
+          setDayView(null)
+          setRemindersOpen(false)
+          navigate('agenda')
+        }}
+      />
       <AlarmRinging alarm={alarm} />
       </div>
     </ProfileContext.Provider>

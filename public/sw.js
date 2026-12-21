@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'my-peace-shell-v1'
+const SHELL_CACHE = 'my-peace-shell-v2'
 const ASSET_CACHE = 'my-peace-assets-v1'
 const SHELL_FILES = [
   '/',
@@ -75,4 +75,39 @@ self.addEventListener('fetch', (event) => {
       )
     )
   }
+})
+
+// Focus an open My Peace window (and ask it to show the agenda) or open a new
+// one when a deadline notification is clicked.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const data = event.notification.data || {}
+  const targetUrl = new URL(data.url || '/#agenda', self.location.origin).href
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((clients) => {
+        const client = clients.find((item) => {
+          try {
+            return new URL(item.url).origin === self.location.origin
+          } catch {
+            return false
+          }
+        })
+        if (client) {
+          return client
+            .focus()
+            .then((focused) => {
+              const target = focused || client
+              if (typeof target.postMessage === 'function') {
+                target.postMessage({ type: 'OPEN_AGENDA' })
+              }
+              return target
+            })
+            .catch(() => self.clients.openWindow(targetUrl))
+        }
+        return self.clients.openWindow(targetUrl)
+      })
+  )
 })
