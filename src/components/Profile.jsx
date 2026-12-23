@@ -16,7 +16,38 @@ function initials(name) {
   )
 }
 
-export default function Profile({ profile, onSave, onClear, error = '' }) {
+function Toggle({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-10 flex-shrink-0 items-center rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-wine-600/50 focus-visible:ring-offset-2 focus-visible:ring-offset-cream-100 ${
+        checked
+          ? 'border-wine-700/40 bg-gradient-to-b from-wine-600 to-wine-800'
+          : 'border-white/70 bg-white/50'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`inline-block h-4 w-4 rounded-full bg-white shadow-[0_2px_5px_rgba(58,0,12,0.35)] transition-transform duration-200 motion-reduce:transition-none ${
+          checked ? 'translate-x-[1.125rem]' : 'translate-x-[0.25rem]'
+        }`}
+      />
+    </button>
+  )
+}
+
+export default function Profile({
+  profile,
+  onSave,
+  onClear,
+  error = '',
+  idleClockEnabled = true,
+  onToggleIdleClock,
+}) {
   const [name, setName] = useState(profile.name ?? '')
   const [about, setAbout] = useState(profile.about ?? '')
   const [image, setImage] = useState(profile.image ?? '')
@@ -415,6 +446,38 @@ export default function Profile({ profile, onSave, onClear, error = '' }) {
               Right now: <span className="font-semibold text-wine-800">{botName}</span>
             </p>
           </div>
+        </div>
+
+        <div
+          data-idle-clock-setting="true"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-wine-600/15 bg-wine-600/[0.06] p-4"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-wine-900">
+                Big clock when idle
+              </h3>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] ${
+                  idleClockEnabled
+                    ? 'bg-emerald-600/15 text-emerald-800'
+                    : 'bg-wine-600/10 text-wine-600'
+                }`}
+              >
+                {idleClockEnabled ? 'On' : 'Off'}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-wine-600">
+              Covers the screen with a large clock after 2 minutes without
+              activity. Move, click, or press any key to return. Kept on this
+              device.
+            </p>
+          </div>
+          <Toggle
+            checked={idleClockEnabled}
+            onChange={(next) => onToggleIdleClock?.(next)}
+            label="Big clock when idle"
+          />
         </div>
       </section>
     </div>

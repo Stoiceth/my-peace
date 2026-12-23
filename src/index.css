@@ -189,6 +189,53 @@
       linear-gradient(155deg, #7d1a33 0%, #75162e 42%, #4a0613 100%);
   }
 
+  /* Idle screensaver: a deep wine stage so the huge clock owns the screen. */
+  .idle-clock {
+    background:
+      radial-gradient(
+        60rem 42rem at 12% -10%,
+        color-mix(in srgb, var(--color-wine-500) 55%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        46rem 34rem at 90% 8%,
+        rgba(242, 229, 197, 0.2),
+        transparent 64%
+      ),
+      radial-gradient(
+        52rem 44rem at 86% 94%,
+        rgba(242, 229, 197, 0.13),
+        transparent 66%
+      ),
+      radial-gradient(
+        48rem 36rem at 18% 90%,
+        color-mix(in srgb, var(--color-wine-600) 82%, transparent),
+        transparent 66%
+      ),
+      linear-gradient(
+        160deg,
+        var(--color-wine-950) 0%,
+        var(--color-wine-800) 44%,
+        color-mix(in srgb, var(--color-wine-950) 78%, black) 100%
+      );
+  }
+
+  .idle-clock-time {
+    font-size: clamp(4.25rem, 24vw, 18rem);
+  }
+
+  .idle-clock-time--long {
+    font-size: clamp(3rem, 18vw, 14rem);
+  }
+
+  .idle-clock-period {
+    font-size: clamp(1rem, 3vw, 2.25rem);
+  }
+
+  .idle-clock-seconds {
+    font-size: clamp(1.15rem, 4vw, 3rem);
+  }
+
   .animate-day-zoom {
     animation: day-zoom-in 360ms cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
   }

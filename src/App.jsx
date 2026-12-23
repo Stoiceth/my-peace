@@ -39,11 +39,13 @@ import AlarmRinging from './components/AlarmRinging'
 import ReminderBell from './components/ReminderBell'
 import ReminderPanel from './components/ReminderPanel'
 import ReminderToast from './components/ReminderToast'
+import IdleClock from './components/IdleClock'
 import useCloudSync from './hooks/useCloudSync'
 import useAdmin from './hooks/useAdmin'
 import { useFocusTimer } from './hooks/useFocusTimer'
 import { useAlarmClock } from './hooks/useAlarmClock'
 import { useTaskReminders } from './hooks/useTaskReminders'
+import { useIdleClock } from './hooks/useIdleClock'
 import { ProfileContext } from './lib/profileContext'
 import { applyAccent } from './lib/accent'
 
@@ -355,6 +357,9 @@ export default function App() {
 
   const focusTimer = useFocusTimer({ addSession, tasks: focusTargets })
   const alarm = useAlarmClock()
+  const idleClock = useIdleClock({
+    suppressed: booting || Boolean(dailyNote) || alarm.ringing,
+  })
   const reminders = useTaskReminders({ tasks })
   const { quotes, addQuote, removeQuote, resetQuotes, hiddenCount } = useQuotes()
   const trash = useTrash()
@@ -996,6 +1001,8 @@ export default function App() {
             onSave={updateProfile}
             onClear={clearProfile}
             error={profileError}
+            idleClockEnabled={idleClock.enabled}
+            onToggleIdleClock={idleClock.setEnabled}
           />
         )}
 
@@ -1114,6 +1121,7 @@ export default function App() {
         }}
       />
       <AlarmRinging alarm={alarm} />
+      <IdleClock active={idleClock.idle} onWake={idleClock.wake} />
       </div>
     </ProfileContext.Provider>
   )
