@@ -221,19 +221,25 @@
   }
 
   .idle-clock-time {
-    font-size: clamp(4.25rem, 24vw, 18rem);
+    font-size: min(40vw, 62vh, 48rem);
   }
 
   .idle-clock-time--long {
-    font-size: clamp(3rem, 18vw, 14rem);
+    font-size: min(34vw, 54vh, 40rem);
   }
 
   .idle-clock-period {
-    font-size: clamp(1rem, 3vw, 2.25rem);
+    font-size: clamp(1.35rem, 5vw, 6rem);
   }
 
   .idle-clock-seconds {
-    font-size: clamp(1.15rem, 4vw, 3rem);
+    font-size: clamp(1.5rem, 7vw, 9rem);
+  }
+
+  @media (max-height: 480px) {
+    .idle-clock-brand {
+      display: none;
+    }
   }
 
   .animate-day-zoom {

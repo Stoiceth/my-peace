@@ -169,7 +169,7 @@ export default function IdleClock({ active, onWake }) {
         </div>
       </div>
 
-      <p className="absolute bottom-5 left-1/2 -translate-x-1/2 font-pixel text-[9px] tracking-[0.08em] text-cream-200/35 sm:bottom-7 sm:text-[10px]">
+      <p className="idle-clock-brand absolute bottom-5 left-1/2 -translate-x-1/2 font-pixel text-[9px] tracking-[0.08em] text-cream-200/35 sm:bottom-7 sm:text-[10px]">
         MY PEACE
       </p>
     </div>,
