@@ -139,7 +139,7 @@ export default function IdleClock({ active, onWake }) {
               real AM/PM + seconds sit to its right. */}
           <div
             aria-hidden="true"
-            className="invisible hidden items-baseline gap-1 sm:ml-2 sm:flex sm:gap-1.5"
+            className="invisible hidden items-baseline gap-1 lg:ml-2 lg:flex lg:gap-1.5"
           >
             {period && (
               <span className="idle-clock-period font-serif font-semibold uppercase tracking-[0.12em]">
@@ -161,7 +161,7 @@ export default function IdleClock({ active, onWake }) {
             {main}
           </time>
 
-          <div className="absolute left-1/2 top-full mt-3 flex -translate-x-1/2 items-baseline gap-1 whitespace-nowrap sm:static sm:left-auto sm:top-auto sm:mt-0 sm:ml-2 sm:translate-x-0 sm:gap-1.5">
+          <div className="absolute left-1/2 top-full mt-3 flex -translate-x-1/2 items-baseline gap-1 whitespace-nowrap lg:static lg:left-auto lg:top-auto lg:mt-0 lg:ml-2 lg:translate-x-0 lg:gap-1.5">
             {period && (
               <span
                 data-idle-clock-period="true"
@@ -179,7 +179,7 @@ export default function IdleClock({ active, onWake }) {
           </div>
         </div>
 
-        <div className="absolute left-1/2 top-full mt-14 w-[min(88vw,40rem)] -translate-x-1/2 sm:mt-12">
+        <div className="absolute left-1/2 top-full mt-[calc(2rem+7vw)] w-[min(88vw,40rem)] -translate-x-1/2 lg:mt-12">
           <div className="flex flex-col items-center gap-2">
             <span
               aria-hidden="true"
