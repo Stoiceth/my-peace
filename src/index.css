@@ -222,10 +222,12 @@
 
   .idle-clock-time {
     font-size: min(40vw, 62vh, 48rem);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum" 1, "tnum" 1;
   }
 
   .idle-clock-time--long {
-    font-size: min(34vw, 54vh, 40rem);
+    font-size: min(30vw, 50vh, 34rem);
   }
 
   .idle-clock-period {

@@ -103,7 +103,7 @@ export default function IdleClock({ active, onWake }) {
     month: 'long',
     day: 'numeric',
   })
-  const longTime = main.length > 5
+  const longTime = main.length > 4
 
   return createPortal(
     <div
@@ -124,48 +124,71 @@ export default function IdleClock({ active, onWake }) {
         <span className="absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-wine-400/15 blur-[100px] sm:h-96 sm:w-96" />
       </div>
 
-      <div className="relative flex flex-col items-center">
+      {/* Anchored to the exact viewport center: the big time itself is the
+          centered box, with the date, wake hint and AM/PM flanking around it. */}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
         <p
           data-idle-clock-date="true"
-          className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cream-200/70 sm:text-xs sm:tracking-[0.4em]"
+          className="absolute bottom-full left-1/2 mb-5 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.22em] text-cream-200/70 sm:mb-8 sm:text-xs sm:tracking-[0.4em]"
         >
           {date}
         </p>
 
-        <div className="mt-4 flex items-baseline justify-center whitespace-nowrap sm:mt-6">
+        <div className="flex items-baseline justify-center whitespace-nowrap">
+          {/* Mirrored width-only copy keeps the big time centered while the
+              real AM/PM + seconds sit to its right. */}
+          <div
+            aria-hidden="true"
+            className="invisible hidden items-baseline gap-1 sm:ml-2 sm:flex sm:gap-1.5"
+          >
+            {period && (
+              <span className="idle-clock-period font-serif font-semibold uppercase tracking-[0.12em]">
+                {period}
+              </span>
+            )}
+            <span className="idle-clock-seconds font-serif font-semibold leading-none tabular-nums">
+              :{seconds}
+            </span>
+          </div>
+
           <time
             data-idle-clock-time="true"
             dateTime={now.toTimeString().slice(0, 8)}
-            className={`idle-clock-time font-serif font-semibold leading-none tracking-[-0.03em] tabular-nums text-cream-100 [text-shadow:0_28px_80px_rgba(0,0,0,0.45)] ${
+            className={`idle-clock-time font-serif font-semibold leading-none tracking-[-0.03em] text-cream-100 [text-shadow:0_28px_80px_rgba(0,0,0,0.45)] ${
               longTime ? 'idle-clock-time--long' : ''
             }`}
           >
             {main}
           </time>
-          {period && (
+
+          <div className="absolute left-1/2 top-full mt-3 flex -translate-x-1/2 items-baseline gap-1 whitespace-nowrap sm:static sm:left-auto sm:top-auto sm:mt-0 sm:ml-2 sm:translate-x-0 sm:gap-1.5">
+            {period && (
+              <span
+                data-idle-clock-period="true"
+                className="idle-clock-period font-serif font-semibold uppercase tracking-[0.12em] text-cream-200/70"
+              >
+                {period}
+              </span>
+            )}
             <span
-              data-idle-clock-period="true"
-              className="idle-clock-period ml-1.5 font-serif font-semibold uppercase tracking-[0.12em] text-cream-200/70 sm:ml-2.5"
+              data-idle-clock-seconds="true"
+              className="idle-clock-seconds font-serif font-semibold leading-none tabular-nums text-cream-200/50"
             >
-              {period}
+              :{seconds}
             </span>
-          )}
-          <span
-            data-idle-clock-seconds="true"
-            className="idle-clock-seconds ml-1 font-serif font-semibold leading-none tabular-nums text-cream-200/50 sm:ml-1.5"
-          >
-            :{seconds}
-          </span>
+          </div>
         </div>
 
-        <div className="mt-8 flex flex-col items-center gap-2 sm:mt-12">
-          <span
-            aria-hidden="true"
-            className="h-px w-16 bg-gradient-to-r from-transparent via-cream-200/40 to-transparent sm:w-24"
-          />
-          <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-cream-200/55 sm:text-[11px] sm:tracking-[0.3em]">
-            Move, click or press any key to return
-          </p>
+        <div className="absolute left-1/2 top-full mt-14 w-[min(88vw,40rem)] -translate-x-1/2 sm:mt-12">
+          <div className="flex flex-col items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-px w-16 bg-gradient-to-r from-transparent via-cream-200/40 to-transparent sm:w-24"
+            />
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-cream-200/55 sm:text-[11px] sm:tracking-[0.3em]">
+              Move, click or press any key to return
+            </p>
+          </div>
         </div>
       </div>
 
