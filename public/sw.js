@@ -1,8 +1,11 @@
-const SHELL_CACHE = 'my-peace-shell-v2'
+const SHELL_CACHE = 'my-peace-shell-v3'
 const ASSET_CACHE = 'my-peace-assets-v1'
+// Replaced with the build's asset list by the Vite plugin; empty in dev.
+const PRECACHE_ASSETS = self.__PRECACHE_ASSETS__ || []
 const SHELL_FILES = [
   '/',
   '/index.html',
+  '/favicon.ico',
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',
@@ -12,10 +15,19 @@ const SHELL_FILES = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_FILES))
-      .then(() => self.skipWaiting())
+    Promise.all([
+      caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_FILES)),
+      // Fetch each asset individually so one hiccup can't abort the install.
+      caches.open(ASSET_CACHE).then((cache) =>
+        Promise.all(
+          PRECACHE_ASSETS.map((url) =>
+            cache
+              .match(url)
+              .then((cached) => cached || cache.add(url).catch(() => {}))
+          )
+        )
+      ),
+    ]).then(() => self.skipWaiting())
   )
 })
 

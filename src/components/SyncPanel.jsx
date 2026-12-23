@@ -34,6 +34,9 @@ export default function SyncPanel({
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
+  const [online, setOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  )
 
   useEffect(() => {
     if (open) {
@@ -43,6 +46,17 @@ export default function SyncPanel({
       setBusy(false)
     }
   }, [open])
+
+  useEffect(() => {
+    const goOnline = () => setOnline(true)
+    const goOffline = () => setOnline(false)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    return () => {
+      window.removeEventListener('online', goOnline)
+      window.removeEventListener('offline', goOffline)
+    }
+  }, [])
 
   if (!open) return null
 
@@ -248,19 +262,31 @@ export default function SyncPanel({
                     {session.user.email}
                   </p>
                   <p className="text-[11px] text-wine-600">
-                    {syncing ? 'Syncing…' : `Last synced ${formatWhen(lastSynced)}`}
+                    {syncing
+                      ? 'Syncing…'
+                      : !online
+                        ? 'Offline — changes saved on this device'
+                        : `Last synced ${formatWhen(lastSynced)}`}
                   </p>
                 </div>
               </div>
 
               <p className="text-xs leading-relaxed text-wine-600">
-                Changes sync within seconds. Signing out clears this device;
-                your data stays in the cloud.
+                Changes sync within seconds. Anything you add offline stays saved
+                here and syncs when you&apos;re back online. Signing out clears
+                this device; your data stays in the cloud.
               </p>
 
-              {error && (
+              {error && online && (
                 <p className="rounded-xl bg-red-100/70 px-3.5 py-2.5 text-xs text-red-800">
                   {error}
+                </p>
+              )}
+
+              {!online && (
+                <p className="rounded-xl bg-amber-100/70 px-3.5 py-2.5 text-xs text-amber-900">
+                  You&apos;re offline. New tasks and notes are saved on this
+                  device and will sync once you reconnect.
                 </p>
               )}
 

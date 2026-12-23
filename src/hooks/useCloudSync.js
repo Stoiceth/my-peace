@@ -274,14 +274,16 @@ export default function useCloudSync({ hold = false } = {}) {
 
     async function check() {
       if (cancelled || pullingRef.current) return
-      if (document.visibilityState !== 'visible') return
-      if (isUserEditing()) return
 
       try {
+        // Local edits made offline go up first, even while the tab is hidden.
         if (snapshotHash(readSnapshot()) !== hashRef.current) {
           await pushLocal(userId)
           return
         }
+
+        if (document.visibilityState !== 'visible') return
+        if (isUserEditing()) return
 
         const row = await fetchRemote(userId)
         if (!row || cancelled) return
@@ -304,12 +306,17 @@ export default function useCloudSync({ hold = false } = {}) {
     const onVisible = () => {
       if (document.visibilityState === 'visible') check()
     }
+    const onOnline = () => {
+      check()
+    }
     window.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onOnline)
 
     return () => {
       cancelled = true
       clearInterval(id)
       window.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
     }
   }, [userId, hold, fetchRemote, pullRemote, pushLocal])
 
